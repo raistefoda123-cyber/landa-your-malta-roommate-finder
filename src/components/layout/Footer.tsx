@@ -1,0 +1,89 @@
+import { Link } from 'react-router-dom';
+
+export function Footer() {
+  return (
+    <footer className="bg-secondary/50 border-t border-border">
+      <div className="landa-container py-12">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          {/* Brand */}
+          <div className="md:col-span-1">
+            <Link to="/" className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <span className="text-primary-foreground font-bold text-lg">L</span>
+              </div>
+              <span className="text-xl font-bold text-foreground">Landa</span>
+            </Link>
+            <p className="text-sm text-muted-foreground">
+              Malta's most trusted platform for finding flatmates and rooms. Built on trust, transparency, and community.
+            </p>
+          </div>
+
+          {/* Quick Links */}
+          <div>
+            <h4 className="font-semibold mb-4">Find</h4>
+            <ul className="space-y-2">
+              <li>
+                <Link to="/ads?type=offering_room" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Available Rooms
+                </Link>
+              </li>
+              <li>
+                <Link to="/ads?type=looking_for_flatmate" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  People Looking
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Support */}
+          <div>
+            <h4 className="font-semibold mb-4">Support</h4>
+            <ul className="space-y-2">
+              <li>
+                <Link to="/how-it-works" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  How It Works
+                </Link>
+              </li>
+              <li>
+                <Link to="/safety" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Safety Tips
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Contact Us
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Legal */}
+          <div>
+            <h4 className="font-semibold mb-4">Legal</h4>
+            <ul className="space-y-2">
+              <li>
+                <Link to="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Terms of Service
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="border-t border-border mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} Landa. All rights reserved.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Made with ❤️ for Malta
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
