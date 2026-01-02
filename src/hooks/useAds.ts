@@ -1,0 +1,282 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Ad, Language, MaltaLocation } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+
+interface UseAdsOptions {
+  userId?: string;
+  includeArchived?: boolean;
+  limit?: number;
+}
+
+interface AdsFilters {
+  search: string | null;
+  type: string | null;
+  location: string | null;
+  minBudget: number | null;
+  maxBudget: number | null;
+  languages: string[];
+}
+
+export function useAds(options: UseAdsOptions = {}) {
+  const [ads, setAds] = useState<Ad[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchParams] = useSearchParams();
+  const { toast } = useToast();
+
+  const fetchAds = useCallback(async () => {
+    setLoading(true);
+    
+    try {
+      let query = supabase
+        .from('ads')
+        .select(`
+          *,
+          location:malta_locations(*),
+          profile:profiles(*)
+        `)
+        .order('is_featured', { ascending: false })
+        .order('is_priority', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      // Filter by user if provided
+      if (options.userId) {
+        query = query.eq('user_id', options.userId);
+      }
+
+      // Filter by status
+      if (!options.includeArchived && !options.userId) {
+        query = query.eq('status', 'active');
+      }
+
+      // Apply search params filters
+      const type = searchParams.get('type');
+      if (type && type !== 'all' && (type === 'looking_for_flatmate' || type === 'offering_room')) {
+        query = query.eq('ad_type', type);
+      }
+
+      const location = searchParams.get('location');
+      if (location && location !== 'all') {
+        query = query.eq('location_id', location);
+      }
+
+      const minBudget = searchParams.get('minBudget');
+      if (minBudget) {
+        query = query.gte('budget_max', parseInt(minBudget));
+      }
+
+      const maxBudget = searchParams.get('maxBudget');
+      if (maxBudget) {
+        query = query.lte('budget_min', parseInt(maxBudget));
+      }
+
+      const search = searchParams.get('search');
+      if (search) {
+        query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
+      }
+
+      // Apply limit
+      if (options.limit) {
+        query = query.limit(options.limit);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      if (data) {
+        // Fetch languages for each ad
+        const adsWithLanguages = await Promise.all(
+          data.map(async (ad) => {
+            const { data: langData } = await supabase
+              .from('ad_languages')
+              .select('language:languages(*)')
+              .eq('ad_id', ad.id);
+            
+            return {
+              ...ad,
+              languages: langData?.map(l => l.language).filter(Boolean) || [],
+            } as Ad;
+          })
+        );
+        setAds(adsWithLanguages);
+      }
+    } catch (error) {
+      console.error('Error fetching ads:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load ads. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [options.userId, options.includeArchived, options.limit, searchParams, toast]);
+
+  useEffect(() => {
+    fetchAds();
+  }, [fetchAds]);
+
+  return { ads, loading, refetch: fetchAds };
+}
+
+export function useAd(adId: string | undefined) {
+  const [ad, setAd] = useState<Ad | null>(null);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!adId) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchAd = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('ads')
+          .select(`
+            *,
+            location:malta_locations(*),
+            profile:profiles(*)
+          `)
+          .eq('id', adId)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data) {
+          // Fetch languages
+          const { data: langData } = await supabase
+            .from('ad_languages')
+            .select('language:languages(*)')
+            .eq('ad_id', data.id);
+
+          // Fetch images
+          const { data: imageData } = await supabase
+            .from('ad_images')
+            .select('*')
+            .eq('ad_id', data.id)
+            .order('is_primary', { ascending: false });
+
+          setAd({
+            ...data,
+            languages: langData?.map(l => l.language).filter(Boolean) || [],
+            images: imageData || [],
+          } as Ad);
+        }
+      } catch (error) {
+        console.error('Error fetching ad:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to load ad details.',
+          variant: 'destructive',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAd();
+  }, [adId, toast]);
+
+  return { ad, loading };
+}
+
+export function useAdMutations() {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+
+  const refreshAd = async (adId: string) => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.rpc('refresh_ad', { _ad_id: adId });
+      if (error) throw error;
+      toast({
+        title: 'Ad refreshed',
+        description: 'Your ad is now active for another 15 days.',
+      });
+      return true;
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to refresh ad.',
+        variant: 'destructive',
+      });
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const archiveAd = async (adId: string) => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.rpc('archive_ad', { _ad_id: adId });
+      if (error) throw error;
+      toast({
+        title: 'Ad archived',
+        description: 'Your ad has been moved to archive.',
+      });
+      return true;
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to archive ad.',
+        variant: 'destructive',
+      });
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteAd = async (adId: string) => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.from('ads').delete().eq('id', adId);
+      if (error) throw error;
+      toast({
+        title: 'Ad deleted',
+        description: 'Your ad has been permanently deleted.',
+      });
+      return true;
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete ad.',
+        variant: 'destructive',
+      });
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return { refreshAd, archiveAd, deleteAd, loading };
+}
+
+export function useLocationsAndLanguages() {
+  const [locations, setLocations] = useState<MaltaLocation[]>([]);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const [locResult, langResult] = await Promise.all([
+        supabase.from('malta_locations').select('*').order('name'),
+        supabase.from('languages').select('*').order('name'),
+      ]);
+
+      if (locResult.data) setLocations(locResult.data);
+      if (langResult.data) setLanguages(langResult.data);
+      setLoading(false);
+    };
+
+    fetchData();
+  }, []);
+
+  return { locations, languages, loading };
+}
