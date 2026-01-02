@@ -490,6 +490,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      archive_ad: { Args: { _ad_id: string }; Returns: undefined }
       archive_expired_ads: { Args: never; Returns: undefined }
       has_role: {
         Args: {
@@ -499,6 +500,7 @@ export type Database = {
         Returns: boolean
       }
       is_user_suspended: { Args: { _user_id: string }; Returns: boolean }
+      refresh_ad: { Args: { _ad_id: string }; Returns: undefined }
     }
     Enums: {
       ad_status: "active" | "archived" | "removed"
