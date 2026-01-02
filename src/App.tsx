@@ -6,6 +6,11 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import Ads from "./pages/Ads";
+import AdDetail from "./pages/AdDetail";
+import CreateAd from "./pages/CreateAd";
+import EditAd from "./pages/EditAd";
+import MyAds from "./pages/MyAds";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -20,6 +25,11 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/ads" element={<Ads />} />
+            <Route path="/ads/create" element={<CreateAd />} />
+            <Route path="/ads/:id" element={<AdDetail />} />
+            <Route path="/ads/:id/edit" element={<EditAd />} />
+            <Route path="/my-ads" element={<MyAds />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

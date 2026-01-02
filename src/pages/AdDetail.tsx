@@ -1,0 +1,322 @@
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Layout } from '@/components/layout/Layout';
+import { useAd, useAdMutations } from '@/hooks/useAds';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
+  MapPin,
+  Euro,
+  Clock,
+  Star,
+  MessageSquare,
+  ArrowLeft,
+  Edit,
+  RefreshCw,
+  Archive,
+  Trash2,
+  Flag,
+  ExternalLink,
+} from 'lucide-react';
+import { formatDistanceToNow, format } from 'date-fns';
+
+export default function AdDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { ad, loading } = useAd(id);
+  const { user } = useAuth();
+  const { refreshAd, archiveAd, deleteAd, loading: mutationLoading } = useAdMutations();
+
+  const isOwner = user && ad && user.id === ad.user_id;
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const getDaysLeft = () => {
+    if (!ad) return 0;
+    const expiresAt = new Date(ad.expires_at);
+    const now = new Date();
+    return Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+  };
+
+  const handleRefresh = async () => {
+    if (ad && await refreshAd(ad.id)) {
+      window.location.reload();
+    }
+  };
+
+  const handleArchive = async () => {
+    if (ad && await archiveAd(ad.id)) {
+      navigate('/my-ads');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (ad && await deleteAd(ad.id)) {
+      navigate('/my-ads');
+    }
+  };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="landa-section">
+          <div className="landa-container max-w-4xl">
+            <Skeleton className="h-8 w-32 mb-6" />
+            <div className="landa-card p-6 md:p-8">
+              <Skeleton className="h-8 w-3/4 mb-4" />
+              <Skeleton className="h-4 w-1/2 mb-8" />
+              <Skeleton className="h-32 w-full mb-6" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!ad) {
+    return (
+      <Layout>
+        <div className="landa-section">
+          <div className="landa-container max-w-4xl text-center py-16">
+            <h1 className="text-2xl font-bold text-foreground mb-4">Ad Not Found</h1>
+            <p className="text-muted-foreground mb-6">
+              This ad may have been removed or expired.
+            </p>
+            <Link to="/ads">
+              <Button className="landa-btn-primary">Browse Listings</Button>
+            </Link>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  const daysLeft = getDaysLeft();
+  const isExpired = ad.status === 'archived' || daysLeft === 0;
+
+  return (
+    <Layout>
+      <div className="landa-section">
+        <div className="landa-container max-w-4xl">
+          {/* Back button */}
+          <Link to="/ads" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            Back to listings
+          </Link>
+
+          {/* Status banner for expired/archived */}
+          {isExpired && (
+            <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 mb-6 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Archive className="w-5 h-5 text-accent" />
+                <span className="text-accent font-medium">
+                  This ad has {ad.status === 'archived' ? 'been archived' : 'expired'}
+                </span>
+              </div>
+              {isOwner && (
+                <Button onClick={handleRefresh} disabled={mutationLoading} size="sm" className="gap-2">
+                  <RefreshCw className="w-4 h-4" />
+                  Reactivate
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div className="landa-card p-6 md:p-8">
+            {/* Header */}
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  {ad.is_featured && (
+                    <span className="landa-badge-featured">
+                      <Star className="w-3 h-3 mr-1" />
+                      Featured
+                    </span>
+                  )}
+                  <span className={`landa-badge ${ad.ad_type === 'offering_room' ? 'landa-badge-teal' : 'bg-accent/10 text-accent'}`}>
+                    {ad.ad_type === 'offering_room' ? 'Room Available' : 'Looking for Room'}
+                  </span>
+                  {!isExpired && daysLeft <= 3 && (
+                    <span className="landa-badge bg-accent/10 text-accent">
+                      <Clock className="w-3 h-3 mr-1" />
+                      {daysLeft} days left
+                    </span>
+                  )}
+                </div>
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
+                  {ad.title}
+                </h1>
+                <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <MapPin className="w-4 h-4 text-primary" />
+                    <span>{ad.location?.name}, {ad.location?.region}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Euro className="w-4 h-4 text-primary" />
+                    <span className="font-semibold text-foreground">
+                      €{ad.budget_min} - €{ad.budget_max}
+                    </span>
+                    <span>/month</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Owner actions */}
+              {isOwner && (
+                <div className="flex flex-wrap gap-2">
+                  <Link to={`/ads/${ad.id}/edit`}>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Edit className="w-4 h-4" />
+                      Edit
+                    </Button>
+                  </Link>
+                  {!isExpired && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRefresh}
+                      disabled={mutationLoading}
+                      className="gap-2"
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      Refresh
+                    </Button>
+                  )}
+                  {!isExpired && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleArchive}
+                      disabled={mutationLoading}
+                      className="gap-2"
+                    >
+                      <Archive className="w-4 h-4" />
+                      Archive
+                    </Button>
+                  )}
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2 text-destructive hover:text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                        Delete
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this ad?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently delete your ad.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              )}
+            </div>
+
+            {/* Description */}
+            <div className="mb-8">
+              <h2 className="text-lg font-semibold text-foreground mb-3">Description</h2>
+              <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                {ad.description}
+              </p>
+            </div>
+
+            {/* Languages */}
+            {ad.languages && ad.languages.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-lg font-semibold text-foreground mb-3">Languages</h2>
+                <div className="flex flex-wrap gap-2">
+                  {ad.languages.map(lang => (
+                    <Badge key={lang.id} variant="secondary">
+                      {lang.name}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Poster info */}
+            <div className="border-t border-border pt-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-14 w-14 border-2 border-background shadow-soft">
+                    <AvatarImage src={ad.profile?.avatar_url || undefined} />
+                    <AvatarFallback className="bg-primary/10 text-primary font-semibold text-lg">
+                      {ad.profile ? getInitials(ad.profile.full_name) : 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-semibold text-foreground text-lg">{ad.profile?.full_name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Posted {formatDistanceToNow(new Date(ad.created_at), { addSuffix: true })}
+                    </p>
+                    {ad.refreshed_at && (
+                      <p className="text-xs text-muted-foreground">
+                        Refreshed {format(new Date(ad.refreshed_at), 'MMM d, yyyy')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {!isOwner && user && (
+                    <Button className="landa-btn-primary gap-2">
+                      <MessageSquare className="w-4 h-4" />
+                      Send Message
+                    </Button>
+                  )}
+                  {ad.whatsapp_visible && ad.profile?.whatsapp_number && (
+                    <a
+                      href={`https://wa.me/${ad.profile.whatsapp_number.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button variant="outline" className="gap-2 w-full">
+                        <ExternalLink className="w-4 h-4" />
+                        WhatsApp
+                      </Button>
+                    </a>
+                  )}
+                  {!isOwner && (
+                    <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground">
+                      <Flag className="w-4 h-4" />
+                      Report
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
