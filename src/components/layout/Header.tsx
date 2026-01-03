@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useUnreadCount } from '@/hooks/useMessaging';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -10,10 +11,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Menu, X, Plus, MessageSquare, User, Settings, Shield, LogOut } from 'lucide-react';
+import { Menu, X, Plus, MessageSquare, User, Settings, Shield, LogOut, Cog } from 'lucide-react';
 
 export function Header() {
   const { user, profile, isAdmin, signOut } = useAuth();
+  const unreadCount = useUnreadCount();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -66,6 +68,11 @@ export function Header() {
                 <Link to="/messages">
                   <Button variant="ghost" size="icon" className="relative">
                     <MessageSquare className="w-5 h-5" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-xs w-5 h-5 rounded-full flex items-center justify-center">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
                   </Button>
                 </Link>
                 <DropdownMenu>
@@ -85,13 +92,17 @@ export function Header() {
                       <p className="text-xs text-muted-foreground">{profile?.email}</p>
                     </div>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate('/profile')}>
+                    <DropdownMenuItem onClick={() => navigate(`/profile/${user?.id}`)}>
                       <User className="mr-2 h-4 w-4" />
-                      Profile
+                      My Profile
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/my-ads')}>
                       <Settings className="mr-2 h-4 w-4" />
                       My Ads
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/settings')}>
+                      <Cog className="mr-2 h-4 w-4" />
+                      Settings
                     </DropdownMenuItem>
                     {isAdmin && (
                       <>
@@ -168,11 +179,11 @@ export function Header() {
                     Messages
                   </Link>
                   <Link 
-                    to="/profile" 
+                    to={user ? `/profile/${user.id}` : '/auth'}
                     className="text-muted-foreground hover:text-foreground transition-colors py-2"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Profile
+                    My Profile
                   </Link>
                   <Link 
                     to="/my-ads" 
@@ -180,6 +191,13 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     My Ads
+                  </Link>
+                  <Link 
+                    to="/settings" 
+                    className="text-muted-foreground hover:text-foreground transition-colors py-2"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Settings
                   </Link>
                   {isAdmin && (
                     <Link 

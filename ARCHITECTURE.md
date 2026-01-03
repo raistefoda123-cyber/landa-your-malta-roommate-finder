@@ -1,0 +1,348 @@
+# Landa - Malta Flatmate Finder
+
+A web application for finding flatmates and rooms in Malta. Built with React, TypeScript, Tailwind CSS, and Supabase.
+
+## Table of Contents
+
+- [Architecture Overview](#architecture-overview)
+- [Getting Started](#getting-started)
+- [Database Schema](#database-schema)
+- [Authentication](#authentication)
+- [Server-Side Functions](#server-side-functions)
+- [Cron Jobs & Background Tasks](#cron-jobs--background-tasks)
+- [API Endpoints](#api-endpoints)
+- [Security Considerations](#security-considerations)
+
+---
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         Frontend (React)                         │
+├─────────────────────────────────────────────────────────────────┤
+│  Pages: Index, Auth, Ads, AdDetail, CreateAd, EditAd, MyAds,    │
+│         Messages, Profile, Settings                              │
+├─────────────────────────────────────────────────────────────────┤
+│  Hooks: useAuth, useAds, useMessaging, useProfile               │
+├─────────────────────────────────────────────────────────────────┤
+│  Components: Layout, Header, Footer, AdCard, AdFilters          │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Supabase (Backend)                            │
+├─────────────────────────────────────────────────────────────────┤
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
+│  │   Database   │  │     Auth     │  │    Storage   │          │
+│  │  (PostgreSQL)│  │   (Built-in) │  │   (Planned)  │          │
+│  └──────────────┘  └──────────────┘  └──────────────┘          │
+│                                                                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │                    Edge Functions                          │   │
+│  │  • send-expiry-reminders (Email notifications)            │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │              Row Level Security (RLS)                      │   │
+│  │  Enforces data access control at the database level       │   │
+│  └──────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Tech Stack
+
+- **Frontend**: React 18, TypeScript, Vite
+- **Styling**: Tailwind CSS, shadcn/ui components
+- **State Management**: TanStack Query (React Query)
+- **Routing**: React Router DOM
+- **Backend**: Supabase (PostgreSQL, Auth, Edge Functions)
+- **Email**: Resend
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- npm or bun
+- Supabase project with Lovable Cloud
+
+### Environment Variables
+
+The following environment variables are automatically configured by Lovable Cloud:
+
+- `VITE_SUPABASE_URL` - Supabase project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY` - Supabase anon key
+- `VITE_SUPABASE_PROJECT_ID` - Supabase project ID
+
+### Secrets (Configured in Supabase)
+
+- `RESEND_API_KEY` - Resend API key for sending emails
+
+---
+
+## Database Schema
+
+### Core Tables
+
+#### `profiles`
+User profile information, created automatically on signup.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key (matches auth.users.id) |
+| email | text | User email |
+| full_name | text | Display name |
+| bio | text | User bio (optional) |
+| avatar_url | text | Profile picture URL (optional) |
+| whatsapp_number | text | WhatsApp contact (optional) |
+| created_at | timestamptz | Account creation date |
+| updated_at | timestamptz | Last profile update |
+
+#### `ads`
+Flatmate/room listings.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| user_id | uuid | Owner's user ID |
+| ad_type | enum | 'looking_for_flatmate' or 'offering_room' |
+| title | text | Ad title |
+| description | text | Full description |
+| location_id | uuid | Reference to malta_locations |
+| budget_min | integer | Minimum budget (€) |
+| budget_max | integer | Maximum budget (€) |
+| is_featured | boolean | Featured listing flag |
+| is_priority | boolean | Priority listing flag |
+| status | enum | 'active', 'archived', 'removed' |
+| whatsapp_visible | boolean | Show WhatsApp on ad |
+| expires_at | timestamptz | Auto-archive date (default: 15 days) |
+| refreshed_at | timestamptz | Last refresh date |
+| reminder_sent_3_days | boolean | 3-day reminder sent |
+| reminder_sent_1_day | boolean | 1-day reminder sent |
+
+#### `messages`
+Direct messages between users.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| sender_id | uuid | Sender's user ID |
+| receiver_id | uuid | Receiver's user ID |
+| content | text | Message content |
+| ad_id | uuid | Related ad (optional) |
+| is_read | boolean | Read status |
+| created_at | timestamptz | Send timestamp |
+
+#### `conversations`
+Conversation metadata for messaging.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| participant_1 | uuid | First participant's user ID |
+| participant_2 | uuid | Second participant's user ID |
+| ad_id | uuid | Related ad (optional) |
+| last_message_at | timestamptz | Last message timestamp |
+
+### Reference Tables
+
+- `malta_locations` - List of locations in Malta with regions
+- `languages` - List of supported languages
+- `user_languages` - User's spoken languages
+- `ad_languages` - Languages for each ad
+
+### Access Control Tables
+
+- `user_roles` - User roles (admin, user)
+- `suspended_users` - Suspended user records
+- `reports` - User/ad reports
+
+---
+
+## Authentication
+
+Authentication is handled by Supabase Auth with email/password signup.
+
+### Key Features
+
+- Email/password authentication
+- Auto-confirm enabled (no email verification for MVP)
+- Profile created automatically via database trigger
+- Default 'user' role assigned on signup
+
+### Auth Flow
+
+1. User signs up → `auth.users` record created
+2. Trigger `handle_new_user()` creates profile and role
+3. Client receives session token
+4. All API calls authenticated via session
+
+---
+
+## Server-Side Functions
+
+### Database Functions (PostgreSQL)
+
+#### `refresh_ad(_ad_id uuid)`
+Refreshes an ad, extending its expiry by 15 days.
+
+- **Access**: Owner only (checked via `auth.uid()`)
+- **Guards**: Checks user is not suspended
+- **Side effects**: Resets reminder flags
+
+```sql
+SELECT refresh_ad('ad-uuid-here');
+```
+
+#### `archive_ad(_ad_id uuid)`
+Archives an ad manually.
+
+- **Access**: Owner only
+- **Sets**: status = 'archived'
+
+#### `archive_expired_ads()`
+Bulk archives all expired ads.
+
+- **Access**: Called by cron job
+- **Scope**: All ads where `expires_at < now()`
+
+#### `get_ads_needing_reminders()`
+Returns ads needing expiry reminders.
+
+- **Returns**: Table of ads with user contact info
+- **Logic**: 
+  - 3-day reminder: expires_at between now+3 and now+4 days
+  - 1-day reminder: expires_at between now+1 and now+2 days
+
+#### `mark_reminder_sent(_ad_id uuid, _reminder_type text)`
+Marks a reminder as sent to prevent duplicates.
+
+#### `has_role(_user_id uuid, _role app_role)`
+Checks if user has specified role.
+
+- **Security**: SECURITY DEFINER to bypass RLS
+
+#### `is_user_suspended(_user_id uuid)`
+Checks if user is currently suspended.
+
+---
+
+## Cron Jobs & Background Tasks
+
+### Hourly Jobs
+
+| Job | Schedule | Function | Description |
+|-----|----------|----------|-------------|
+| Archive Expired Ads | `0 * * * *` | `archive_expired_ads()` | Archives ads past expiry |
+| Send Expiry Reminders | `0 * * * *` | Edge function | Sends email reminders |
+
+### Email Reminders Schedule
+
+- **Day 12**: First reminder (3 days before expiry)
+- **Day 14**: Final reminder (1 day before expiry)
+- **Day 15**: Ad auto-archived
+
+---
+
+## API Endpoints
+
+### Edge Functions
+
+#### `send-expiry-reminders`
+Sends transactional email reminders for expiring ads.
+
+- **Method**: POST
+- **Auth**: Public (called by cron)
+- **Provider**: Resend
+- **Logic**:
+  1. Query ads needing reminders
+  2. Send email for each
+  3. Mark reminder as sent
+
+---
+
+## Security Considerations
+
+### Row Level Security (RLS)
+
+All tables have RLS enabled with appropriate policies:
+
+- **ads**: Anyone can view active ads; owners can CRUD their own
+- **profiles**: Anyone can view; users can update their own
+- **messages**: Only sender/receiver can view/send
+- **conversations**: Only participants can view/modify
+- **user_roles**: Users can view own; admins can manage all
+
+### Input Validation
+
+- Client-side validation with React Hook Form
+- Server-side validation via RLS policies
+- Content length limits on messages (2000 chars)
+- Profile bio limit (500 chars)
+
+### Access Control
+
+- Ownership checks for edit/delete operations
+- Suspended users cannot create ads/messages
+- Admin role required for moderation actions
+
+### Data Protection
+
+- WhatsApp numbers only shown if user opts in
+- Email addresses visible only in own profile
+- Messages only accessible to participants
+
+---
+
+## Project Structure
+
+```
+src/
+├── components/
+│   ├── ads/           # Ad-related components
+│   ├── home/          # Homepage sections
+│   ├── layout/        # Layout components (Header, Footer)
+│   └── ui/            # shadcn/ui components
+├── hooks/
+│   ├── useAuth.tsx    # Authentication state
+│   ├── useAds.ts      # Ad data & mutations
+│   ├── useMessaging.ts # Messaging functionality
+│   └── useProfile.ts  # Profile management
+├── lib/
+│   ├── types.ts       # TypeScript types
+│   └── utils.ts       # Utility functions
+├── pages/
+│   ├── Ads.tsx        # Listings page
+│   ├── AdDetail.tsx   # Single ad view
+│   ├── Auth.tsx       # Login/signup
+│   ├── CreateAd.tsx   # Create new ad
+│   ├── EditAd.tsx     # Edit existing ad
+│   ├── Index.tsx      # Homepage
+│   ├── Messages.tsx   # Messaging interface
+│   ├── MyAds.tsx      # User's ads management
+│   ├── Profile.tsx    # Public profile view
+│   └── Settings.tsx   # User settings
+└── integrations/
+    └── supabase/      # Supabase client & types
+
+supabase/
+├── config.toml        # Supabase configuration
+├── functions/
+│   └── send-expiry-reminders/
+│       └── index.ts   # Expiry reminder edge function
+└── migrations/        # Database migrations
+```
+
+---
+
+## Future Enhancements
+
+- [ ] Reporting/flagging system
+- [ ] Admin dashboard
+- [ ] Image uploads for ads
+- [ ] Email notifications for messages
+- [ ] Push notifications
+- [ ] Identity verification
