@@ -92,6 +92,8 @@ export type Database = {
           is_priority: boolean
           location_id: string
           refreshed_at: string | null
+          reminder_sent_1_day: boolean
+          reminder_sent_3_days: boolean
           status: Database["public"]["Enums"]["ad_status"]
           title: string
           updated_at: string
@@ -110,6 +112,8 @@ export type Database = {
           is_priority?: boolean
           location_id: string
           refreshed_at?: string | null
+          reminder_sent_1_day?: boolean
+          reminder_sent_3_days?: boolean
           status?: Database["public"]["Enums"]["ad_status"]
           title: string
           updated_at?: string
@@ -128,6 +132,8 @@ export type Database = {
           is_priority?: boolean
           location_id?: string
           refreshed_at?: string | null
+          reminder_sent_1_day?: boolean
+          reminder_sent_3_days?: boolean
           status?: Database["public"]["Enums"]["ad_status"]
           title?: string
           updated_at?: string
@@ -492,6 +498,18 @@ export type Database = {
     Functions: {
       archive_ad: { Args: { _ad_id: string }; Returns: undefined }
       archive_expired_ads: { Args: never; Returns: undefined }
+      get_ads_needing_reminders: {
+        Args: never
+        Returns: {
+          ad_id: string
+          ad_title: string
+          days_until_expiry: number
+          expires_at: string
+          reminder_type: string
+          user_email: string
+          user_name: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -500,6 +518,10 @@ export type Database = {
         Returns: boolean
       }
       is_user_suspended: { Args: { _user_id: string }; Returns: boolean }
+      mark_reminder_sent: {
+        Args: { _ad_id: string; _reminder_type: string }
+        Returns: undefined
+      }
       refresh_ad: { Args: { _ad_id: string }; Returns: undefined }
     }
     Enums: {

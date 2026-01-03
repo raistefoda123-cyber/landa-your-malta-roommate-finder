@@ -1,1 +1,4 @@
 project_id = "oeeucozmbkvtxnnywaxs"
+
+[functions.send-expiry-reminders]
+verify_jwt = false
