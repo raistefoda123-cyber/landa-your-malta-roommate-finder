@@ -11,6 +11,9 @@ import AdDetail from "./pages/AdDetail";
 import CreateAd from "./pages/CreateAd";
 import EditAd from "./pages/EditAd";
 import MyAds from "./pages/MyAds";
+import Messages from "./pages/Messages";
+import Profile from "./pages/Profile";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +33,10 @@ const App = () => (
             <Route path="/ads/:id" element={<AdDetail />} />
             <Route path="/ads/:id/edit" element={<EditAd />} />
             <Route path="/my-ads" element={<MyAds />} />
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages/:conversationId" element={<Messages />} />
+            <Route path="/profile/:userId" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

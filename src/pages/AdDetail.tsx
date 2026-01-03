@@ -266,7 +266,7 @@ export default function AdDetail() {
             {/* Poster info */}
             <div className="border-t border-border pt-6">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+                <Link to={`/profile/${ad.user_id}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
                   <Avatar className="h-14 w-14 border-2 border-background shadow-soft">
                     <AvatarImage src={ad.profile?.avatar_url || undefined} />
                     <AvatarFallback className="bg-primary/10 text-primary font-semibold text-lg">
@@ -274,7 +274,7 @@ export default function AdDetail() {
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-semibold text-foreground text-lg">{ad.profile?.full_name}</p>
+                    <p className="font-semibold text-foreground text-lg hover:underline">{ad.profile?.full_name}</p>
                     <p className="text-sm text-muted-foreground">
                       Posted {formatDistanceToNow(new Date(ad.created_at), { addSuffix: true })}
                     </p>
@@ -284,14 +284,24 @@ export default function AdDetail() {
                       </p>
                     )}
                   </div>
-                </div>
+                </Link>
 
                 <div className="flex flex-col gap-2">
                   {!isOwner && user && (
-                    <Button className="landa-btn-primary gap-2">
-                      <MessageSquare className="w-4 h-4" />
-                      Send Message
-                    </Button>
+                    <Link to={`/messages?userId=${ad.user_id}&adId=${ad.id}`}>
+                      <Button className="landa-btn-primary gap-2">
+                        <MessageSquare className="w-4 h-4" />
+                        Send Message
+                      </Button>
+                    </Link>
+                  )}
+                  {!isOwner && !user && (
+                    <Link to="/auth">
+                      <Button className="landa-btn-primary gap-2">
+                        <MessageSquare className="w-4 h-4" />
+                        Sign in to Message
+                      </Button>
+                    </Link>
                   )}
                   {ad.whatsapp_visible && ad.profile?.whatsapp_number && (
                     <a
