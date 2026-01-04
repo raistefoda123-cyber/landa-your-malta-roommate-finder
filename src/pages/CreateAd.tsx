@@ -167,10 +167,13 @@ export default function CreateAd() {
 
           <div className="landa-card p-6 md:p-8">
             <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-              Post Your Ad
+              Create Your Listing
             </h1>
-            <p className="text-muted-foreground mb-8">
-              Your ad will be live for 15 days. You can refresh it anytime.
+            <p className="text-muted-foreground mb-2">
+              Your ad will be visible for 15 days. You can refresh or edit it anytime.
+            </p>
+            <p className="text-sm text-primary mb-8">
+              ✓ It's free • ✓ Takes 2 minutes • ✓ Reach real people
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -196,12 +199,13 @@ export default function CreateAd() {
                 <Label htmlFor="title">Title</Label>
                 <Input
                   id="title"
-                  placeholder="e.g., Looking for a quiet flatmate in Sliema"
+                  placeholder="e.g., Quiet professional looking for room in Sliema"
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                   className={errors.title ? 'border-destructive' : ''}
                   maxLength={100}
                 />
+                <p className="text-xs text-muted-foreground">Keep it short and descriptive — this is the first thing people see</p>
                 {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
               </div>
 
@@ -210,7 +214,7 @@ export default function CreateAd() {
                 <Label htmlFor="description">Description</Label>
                 <Textarea
                   id="description"
-                  placeholder="Describe what you're looking for, your preferences, move-in date, etc."
+                  placeholder="Tell people about yourself, what you're looking for, your ideal move-in date, and any preferences (quiet hours, pets, etc.)"
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   className={`min-h-[150px] ${errors.description ? 'border-destructive' : ''}`}

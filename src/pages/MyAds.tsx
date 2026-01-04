@@ -233,13 +233,14 @@ export default function MyAds() {
           </div>
 
           {ads.length === 0 ? (
-            <div className="text-center py-16">
+            <div className="text-center py-16 landa-card">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
                 <FileText className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-semibold text-foreground mb-2">No ads yet</h3>
-              <p className="text-muted-foreground mb-6">
-                Post your first ad and start connecting with flatmates!
+              <h3 className="text-xl font-semibold text-foreground mb-2">You haven't posted any ads yet</h3>
+              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                Create your first listing — it's free and takes less than 2 minutes. 
+                Your ad will be visible for 15 days.
               </p>
               <Link to="/ads/create">
                 <Button className="landa-btn-primary">Post Your First Ad</Button>
@@ -265,7 +266,8 @@ export default function MyAds() {
               <TabsContent value="active" className="space-y-4">
                 {activeAds.length === 0 ? (
                   <div className="text-center py-12 landa-card">
-                    <p className="text-muted-foreground mb-4">No active ads</p>
+                    <p className="text-muted-foreground mb-2">No active listings</p>
+                    <p className="text-sm text-muted-foreground mb-4">Your ads may have expired or been archived.</p>
                     <Link to="/ads/create">
                       <Button className="landa-btn-primary">Post New Ad</Button>
                     </Link>
@@ -286,7 +288,8 @@ export default function MyAds() {
               <TabsContent value="archived" className="space-y-4">
                 {archivedAds.length === 0 ? (
                   <div className="text-center py-12 landa-card">
-                    <p className="text-muted-foreground">No archived ads</p>
+                    <p className="text-muted-foreground mb-2">No archived listings</p>
+                    <p className="text-sm text-muted-foreground">Expired or archived ads will appear here. You can reactivate them anytime.</p>
                   </div>
                 ) : (
                   archivedAds.map(ad => (

@@ -55,15 +55,15 @@ export function FeaturedAds() {
         <div className="flex items-end justify-between mb-10">
           <div>
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
-              Latest Listings
+              Recently Posted
             </h2>
             <p className="text-muted-foreground">
-              Fresh opportunities updated daily
+              New listings added daily — check back often
             </p>
           </div>
           <Link to="/ads" className="hidden sm:block">
             <Button variant="ghost" className="gap-2">
-              View all
+              See all listings
               <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
@@ -87,10 +87,16 @@ export function FeaturedAds() {
             ))}
           </div>
         ) : ads.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-muted-foreground mb-4">No listings yet. Be the first to post!</p>
+          <div className="text-center py-16 landa-card">
+            <div className="w-16 h-16 rounded-full bg-muted mx-auto mb-4 flex items-center justify-center">
+              <ArrowRight className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-xl font-semibold text-foreground mb-2">No listings yet</h3>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Be the first to post! Your ad will be live for 15 days and reach people actively looking.
+            </p>
             <Link to="/ads/create">
-              <Button className="landa-btn-primary">Post Your Ad</Button>
+              <Button className="landa-btn-primary">Post the First Ad</Button>
             </Link>
           </div>
         ) : (
@@ -103,7 +109,7 @@ export function FeaturedAds() {
             <div className="text-center mt-8 sm:hidden">
               <Link to="/ads">
                 <Button variant="outline" className="gap-2">
-                  View all listings
+                  See all listings
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>

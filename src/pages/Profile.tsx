@@ -40,11 +40,13 @@ export default function Profile() {
     return (
       <Layout>
         <div className="landa-container py-12">
-          <div className="text-center">
+          <div className="text-center landa-card p-8 max-w-md mx-auto">
             <User className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <h1 className="text-2xl font-bold mb-2">Profile not found</h1>
-            <p className="text-muted-foreground mb-6">This user doesn't exist or their profile is not available.</p>
-            <Button onClick={() => navigate(-1)}>Go Back</Button>
+            <h1 className="text-2xl font-bold mb-2">Profile Not Available</h1>
+            <p className="text-muted-foreground mb-6">
+              This user's profile doesn't exist or may have been removed.
+            </p>
+            <Button onClick={() => navigate('/ads')}>Browse Listings</Button>
           </div>
         </div>
       </Layout>
@@ -83,7 +85,13 @@ export default function Profile() {
                     </AvatarFallback>
                   </Avatar>
                   <h1 className="text-2xl font-bold">{profile.full_name}</h1>
-                  <p className="text-muted-foreground flex items-center justify-center gap-1 mt-2">
+                  <div className="flex items-center justify-center gap-2 mt-2">
+                    <span className="inline-flex items-center gap-1 text-sm text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                      <User className="w-3 h-3" />
+                      Verified Member
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground flex items-center justify-center gap-1 mt-2 text-sm">
                     <Calendar className="w-4 h-4" />
                     Member since {formatDistanceToNow(new Date(profile.created_at), { addSuffix: true })}
                   </p>
@@ -146,7 +154,8 @@ export default function Profile() {
               <Card className="landa-card">
                 <CardContent className="p-8 text-center text-muted-foreground">
                   <Home className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>No active listings at the moment.</p>
+                  <p className="font-medium text-foreground mb-1">No active listings</p>
+                  <p className="text-sm">This user doesn't have any active listings at the moment.</p>
                 </CardContent>
               </Card>
             ) : (

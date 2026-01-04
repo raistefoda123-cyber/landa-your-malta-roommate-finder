@@ -59,21 +59,21 @@ export default function Ads() {
                 ))}
               </div>
             ) : ads.length === 0 ? (
-              <div className="text-center py-16">
+              <div className="text-center py-16 landa-card">
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
                   <Search className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <h3 className="text-xl font-semibold text-foreground mb-2">No listings found</h3>
-                <p className="text-muted-foreground mb-6">
-                  Try adjusting your filters or be the first to post!
+                <h3 className="text-xl font-semibold text-foreground mb-2">No listings match your filters</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Try adjusting your filters, or be the first to post in this category!
                 </p>
                 {user ? (
                   <Link to="/ads/create">
-                    <Button className="landa-btn-primary">Post Your Ad</Button>
+                    <Button className="landa-btn-primary">Post a Free Ad</Button>
                   </Link>
                 ) : (
                   <Link to="/auth">
-                    <Button className="landa-btn-primary">Sign in to Post</Button>
+                    <Button className="landa-btn-primary">Sign In to Post</Button>
                   </Link>
                 )}
               </div>

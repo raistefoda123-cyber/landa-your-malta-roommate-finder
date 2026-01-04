@@ -99,13 +99,16 @@ export default function AdDetail() {
       <Layout>
         <div className="landa-section">
           <div className="landa-container max-w-4xl text-center py-16">
-            <h1 className="text-2xl font-bold text-foreground mb-4">Ad Not Found</h1>
-            <p className="text-muted-foreground mb-6">
-              This ad may have been removed or expired.
-            </p>
-            <Link to="/ads">
-              <Button className="landa-btn-primary">Browse Listings</Button>
-            </Link>
+            <div className="landa-card p-8">
+              <h1 className="text-2xl font-bold text-foreground mb-4">This listing is no longer available</h1>
+              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                The ad may have expired (after 15 days), been archived by the owner, 
+                or removed. Check out other listings instead.
+              </p>
+              <Link to="/ads">
+                <Button className="landa-btn-primary">Browse Active Listings</Button>
+              </Link>
+            </div>
           </div>
         </div>
       </Layout>
@@ -127,19 +130,29 @@ export default function AdDetail() {
 
           {/* Status banner for expired/archived */}
           {isExpired && (
-            <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 mb-6 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Archive className="w-5 h-5 text-accent" />
-                <span className="text-accent font-medium">
-                  This ad has {ad.status === 'archived' ? 'been archived' : 'expired'}
-                </span>
+            <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <Archive className="w-5 h-5 text-accent mt-0.5" />
+                  <div>
+                    <span className="text-accent font-medium block">
+                      This listing has {ad.status === 'archived' ? 'been archived' : 'expired'}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {isOwner 
+                        ? "You can reactivate it for another 15 days anytime."
+                        : "The poster may no longer be looking."
+                      }
+                    </span>
+                  </div>
+                </div>
+                {isOwner && (
+                  <Button onClick={handleRefresh} disabled={mutationLoading} size="sm" className="gap-2 shrink-0">
+                    <RefreshCw className="w-4 h-4" />
+                    Reactivate for 15 days
+                  </Button>
+                )}
               </div>
-              {isOwner && (
-                <Button onClick={handleRefresh} disabled={mutationLoading} size="sm" className="gap-2">
-                  <RefreshCw className="w-4 h-4" />
-                  Reactivate
-                </Button>
-              )}
             </div>
           )}
 
@@ -316,9 +329,10 @@ export default function AdDetail() {
                     </a>
                   )}
                   {!isOwner && (
-                    <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground">
+                    <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" title="Report inappropriate content">
                       <Flag className="w-4 h-4" />
-                      Report
+                      <span className="hidden sm:inline">Report this listing</span>
+                      <span className="sm:hidden">Report</span>
                     </Button>
                   )}
                 </div>

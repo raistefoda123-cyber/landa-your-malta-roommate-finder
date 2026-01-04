@@ -141,7 +141,7 @@ export default function Settings() {
               Profile Information
             </CardTitle>
             <CardDescription>
-              This information will be visible on your public profile.
+              This information is visible on your public profile and helps others know who they're talking to.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -178,10 +178,10 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Phone className="w-5 h-5" />
-              Contact Information
+              WhatsApp Contact
             </CardTitle>
             <CardDescription>
-              Your WhatsApp number can be shown on your ads if you enable it.
+              Optional. If you add this, you can choose to show it on your ads for direct contact.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -209,7 +209,7 @@ export default function Settings() {
               Languages Spoken
             </CardTitle>
             <CardDescription>
-              Select the languages you speak. This helps others find compatible flatmates.
+              Select all languages you speak fluently. This helps people find compatible flatmates.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -2,6 +2,16 @@
 
 A web application for finding flatmates and rooms in Malta. Built with React, TypeScript, Tailwind CSS, and Supabase.
 
+> **📝 Living Document**: This file is treated as a living document and should be updated whenever architecture-affecting changes are made. This includes:
+> - Database schema or migrations
+> - RLS policies
+> - Cron jobs
+> - Edge functions
+> - Auth or security-related logic
+> - External integrations (e.g. Resend)
+>
+> UI-only or copy changes do NOT require documentation updates.
+
 ## Table of Contents
 
 - [Architecture Overview](#architecture-overview)
@@ -12,6 +22,7 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - [Cron Jobs & Background Tasks](#cron-jobs--background-tasks)
 - [API Endpoints](#api-endpoints)
 - [Security Considerations](#security-considerations)
+- [External Integrations](#external-integrations)
 
 ---
 
@@ -338,9 +349,33 @@ supabase/
 
 ---
 
+## External Integrations
+
+### Resend (Email)
+
+- **Purpose**: Transactional emails (expiry reminders)
+- **Secret**: `RESEND_API_KEY` (configured in Supabase Edge Functions)
+- **From Address**: `Landa <onboarding@resend.dev>` (customize for production)
+- **Usage**: Called from `send-expiry-reminders` edge function
+
+---
+
+## Changelog
+
+Track significant architectural changes here:
+
+| Date | Change | Details |
+|------|--------|---------|
+| 2026-01-04 | Initial architecture | Database schema, RLS policies, auth flow |
+| 2026-01-04 | Edge function: expiry reminders | Sends email reminders via Resend |
+| 2026-01-04 | Cron jobs | Hourly archive_expired_ads and send-expiry-reminders |
+| 2026-01-04 | Realtime messaging | Enabled for messages and conversations tables |
+
+---
+
 ## Future Enhancements
 
-- [ ] Reporting/flagging system
+- [ ] Reporting/flagging system (UI exists, backend pending)
 - [ ] Admin dashboard
 - [ ] Image uploads for ads
 - [ ] Email notifications for messages

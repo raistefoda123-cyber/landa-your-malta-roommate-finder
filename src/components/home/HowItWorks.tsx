@@ -3,23 +3,23 @@ import { UserPlus, FileText, MessageSquare, Home } from 'lucide-react';
 const steps = [
   {
     icon: UserPlus,
-    title: 'Create Your Profile',
-    description: 'Sign up with your real name and tell us about yourself. Add the languages you speak.',
+    title: 'Sign Up with Your Real Name',
+    description: 'Create a profile in under a minute. We require real names to build trust.',
   },
   {
     icon: FileText,
-    title: 'Post or Browse Ads',
-    description: 'Looking for a room? Or have one to offer? Create an ad or browse existing listings.',
+    title: 'Post or Browse',
+    description: 'Looking for a room? Have one to offer? Post a free ad or browse existing listings.',
   },
   {
     icon: MessageSquare,
-    title: 'Connect Safely',
-    description: 'Message other users directly through our secure platform. No personal info shared until you\'re ready.',
+    title: 'Message Directly',
+    description: 'Contact people through our platform. Your email stays private until you decide to share.',
   },
   {
     icon: Home,
-    title: 'Find Your Match',
-    description: 'Meet in person, visit the property, and find your perfect flatmate or room.',
+    title: 'Meet & Decide',
+    description: 'Arrange viewings, meet in person, and find your perfect flatmate or room.',
   },
 ];
 
@@ -29,10 +29,10 @@ export function HowItWorks() {
       <div className="landa-container">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            How Landa Works
+            Simple & Transparent
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Finding your next home or flatmate has never been easier
+            No complicated processes. No hidden fees. Just connect and find your match.
           </p>
         </div>
 

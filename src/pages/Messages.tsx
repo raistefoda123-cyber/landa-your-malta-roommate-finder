@@ -77,10 +77,13 @@ export default function Messages() {
             {convsLoading ? (
               <div className="text-center text-muted-foreground py-8">Loading...</div>
             ) : conversations.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
+              <div className="text-center text-muted-foreground py-8 px-4">
                 <MessageCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>No conversations yet</p>
-                <p className="text-sm mt-2">Start a conversation by messaging someone on their ad.</p>
+                <p className="font-medium text-foreground mb-1">No messages yet</p>
+                <p className="text-sm">When you message someone about their ad, it will appear here.</p>
+                <Link to="/ads" className="inline-block mt-4">
+                  <Button variant="outline" size="sm">Browse Listings</Button>
+                </Link>
               </div>
             ) : (
               <ScrollArea className="flex-1">
@@ -173,9 +176,9 @@ export default function Messages() {
                   {msgsLoading ? (
                     <div className="text-center text-muted-foreground py-8">Loading messages...</div>
                   ) : messages.length === 0 ? (
-                    <div className="text-center text-muted-foreground py-8">
-                      <p>No messages yet</p>
-                      <p className="text-sm mt-2">Send a message to start the conversation.</p>
+                    <div className="text-center text-muted-foreground py-8 px-4">
+                      <p className="font-medium text-foreground mb-1">Start the conversation</p>
+                      <p className="text-sm">Introduce yourself and mention what you're looking for. Be friendly!</p>
                     </div>
                   ) : (
                     <div className="space-y-4">

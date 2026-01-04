@@ -68,10 +68,12 @@ export default function Auth() {
           </div>
 
           <h1 className="text-3xl font-bold mb-2">
-            {isSignUp ? 'Create your account' : 'Welcome back'}
+            {isSignUp ? 'Join the Community' : 'Welcome Back'}
           </h1>
           <p className="text-muted-foreground mb-8">
-            {isSignUp ? 'Join Malta\'s trusted flatmate community' : 'Sign in to continue'}
+            {isSignUp 
+              ? 'Create a free account to post ads and message other users. Takes under a minute.' 
+              : 'Sign in to your Landa account'}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -81,12 +83,13 @@ export default function Auth() {
                 <Input
                   id="fullName"
                   type="text"
-                  placeholder="Your real name"
+                  placeholder="Your real name (visible to others)"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="landa-input"
                   required
                 />
+                <p className="text-xs text-muted-foreground">We require real names to build trust in our community</p>
               </div>
             )}
 
@@ -147,10 +150,22 @@ export default function Auth() {
       {/* Right panel - Visual */}
       <div className="hidden lg:flex flex-1 items-center justify-center p-8" style={{ background: 'var(--gradient-hero)' }}>
         <div className="text-center text-primary-foreground max-w-md">
-          <h2 className="text-4xl font-bold mb-4">Find your perfect home in Malta</h2>
-          <p className="text-lg opacity-90">
-            Connect with trusted flatmates and discover available rooms across the island.
+          <h2 className="text-4xl font-bold mb-4">
+            {isSignUp ? 'Real people. No agents.' : 'Your next flatmate is waiting'}
+          </h2>
+          <p className="text-lg opacity-90 mb-6">
+            {isSignUp 
+              ? 'Landa connects you directly with flatmates in Malta. No middlemen, no fees, just real connections.'
+              : 'Pick up where you left off — check your messages, refresh your ads, and find your match.'
+            }
           </p>
+          {isSignUp && (
+            <div className="text-sm opacity-80 space-y-2">
+              <p>✓ Free to post ads</p>
+              <p>✓ Direct messaging</p>
+              <p>✓ Community moderated</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
