@@ -14,7 +14,8 @@ export function Footer() {
               <span className="text-xl font-bold text-foreground">Landa</span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              Malta's most trusted platform for finding flatmates and rooms. Built on trust, transparency, and community.
+              Connect directly with real people looking for flatmates in Malta. 
+              No agents, no fees — just a trusted community.
             </p>
           </div>
 

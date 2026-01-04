@@ -99,12 +99,12 @@ export function AdCard({ ad }: AdCardProps) {
           {isExpiringSoon() && (
             <div className="flex items-center gap-1 text-xs text-accent">
               <Clock className="w-3 h-3" />
-              <span>Expires soon</span>
+              <span>Expiring soon</span>
             </div>
           )}
-          <div className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
+          <div className="flex items-center gap-1 text-xs text-primary ml-auto font-medium">
             <MessageSquare className="w-3 h-3" />
-            <span>Send message</span>
+            <span>View & Message</span>
           </div>
         </div>
       </article>
