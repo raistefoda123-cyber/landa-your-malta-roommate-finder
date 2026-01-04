@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
@@ -31,6 +33,11 @@ export default function Auth() {
       if (isSignUp) {
         if (!fullName.trim()) {
           toast({ title: 'Please enter your full name', variant: 'destructive' });
+          setLoading(false);
+          return;
+        }
+        if (!acceptedTerms) {
+          toast({ title: 'Please accept the Terms of Service and Privacy Policy', variant: 'destructive' });
           setLoading(false);
           return;
         }
@@ -128,6 +135,27 @@ export default function Auth() {
                 </button>
               </div>
             </div>
+
+            {isSignUp && (
+              <div className="flex items-start gap-3 pt-2">
+                <Checkbox
+                  id="terms"
+                  checked={acceptedTerms}
+                  onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
+                  className="mt-0.5"
+                />
+                <Label htmlFor="terms" className="text-sm text-muted-foreground font-normal leading-relaxed cursor-pointer">
+                  I agree to the{' '}
+                  <Link to="/terms" className="text-primary hover:underline" target="_blank">
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" className="text-primary hover:underline" target="_blank">
+                    Privacy Policy
+                  </Link>
+                </Label>
+              </div>
+            )}
 
             <Button type="submit" className="landa-btn-primary w-full" disabled={loading}>
               {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
