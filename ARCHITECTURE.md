@@ -183,13 +183,23 @@ Authentication is handled by Supabase Auth with email/password signup.
 - Auto-confirm enabled (no email verification for MVP)
 - Profile created automatically via database trigger
 - Default 'user' role assigned on signup
+- **Mandatory Terms & Privacy acceptance** at registration
 
 ### Auth Flow
 
-1. User signs up → `auth.users` record created
-2. Trigger `handle_new_user()` creates profile and role
-3. Client receives session token
-4. All API calls authenticated via session
+1. User signs up → must accept Terms of Service and Privacy Policy
+2. `auth.users` record created
+3. Trigger `handle_new_user()` creates profile and role
+4. Client receives session token
+5. All API calls authenticated via session
+
+### Terms Acceptance
+
+Registration requires explicit consent via checkbox:
+- "I agree to the Terms of Service and Privacy Policy"
+- Links open Terms and Privacy pages in new tabs
+- Form submission blocked until checkbox is checked
+- Toast error displayed if user attempts to submit without accepting
 
 ---
 
@@ -370,6 +380,7 @@ Track significant architectural changes here:
 | 2026-01-04 | Edge function: expiry reminders | Sends email reminders via Resend |
 | 2026-01-04 | Cron jobs | Hourly archive_expired_ads and send-expiry-reminders |
 | 2026-01-04 | Realtime messaging | Enabled for messages and conversations tables |
+| 2026-01-04 | Mandatory Terms acceptance | Registration requires explicit consent to Terms & Privacy |
 
 ---
 
