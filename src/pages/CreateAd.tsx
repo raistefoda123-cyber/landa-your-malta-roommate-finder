@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AdType } from '@/lib/types';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ImageUpload } from '@/components/ads/ImageUpload';
 
 const adSchema = z.object({
   title: z.string().min(10, 'Title must be at least 10 characters').max(100, 'Title must be less than 100 characters'),
@@ -46,6 +47,7 @@ export default function CreateAd() {
   
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   
   const [formData, setFormData] = useState<Partial<AdFormData>>({
     title: '',
@@ -114,6 +116,21 @@ export default function CreateAd() {
           );
 
         if (langError) throw langError;
+      }
+
+      // Add images
+      if (imageUrls.length > 0) {
+        const { error: imageError } = await supabase
+          .from('ad_images')
+          .insert(
+            imageUrls.map((url, index) => ({
+              ad_id: ad.id,
+              url,
+              is_primary: index === 0,
+            }))
+          );
+
+        if (imageError) throw imageError;
       }
 
       toast({
@@ -193,6 +210,19 @@ export default function CreateAd() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Photos */}
+              {user && (
+                <div className="space-y-2">
+                  <Label>Photos (optional but recommended)</Label>
+                  <ImageUpload
+                    userId={user.id}
+                    images={imageUrls}
+                    onImagesChange={setImageUrls}
+                    maxImages={6}
+                  />
+                </div>
+              )}
 
               {/* Title */}
               <div className="space-y-2">

@@ -96,7 +96,7 @@ export default function Auth() {
                   className="landa-input"
                   required
                 />
-                <p className="text-xs text-muted-foreground">We require real names to build trust in our community</p>
+                <p className="text-xs text-muted-foreground">Your name will be visible on your listings</p>
               </div>
             )}
 
@@ -179,11 +179,11 @@ export default function Auth() {
       <div className="hidden lg:flex flex-1 items-center justify-center p-8" style={{ background: 'var(--gradient-hero)' }}>
         <div className="text-center text-primary-foreground max-w-md">
           <h2 className="text-4xl font-bold mb-4">
-            {isSignUp ? 'Real people. No agents.' : 'Your next flatmate is waiting'}
+            {isSignUp ? 'Connect directly with flatmates' : 'Your next flatmate is waiting'}
           </h2>
           <p className="text-lg opacity-90 mb-6">
             {isSignUp 
-              ? 'Landa connects you directly with flatmates in Malta. No middlemen, no fees, just real connections.'
+              ? 'Landa is the easiest way to find flatmates in Malta. Post ads, browse listings, and message directly.'
               : 'Pick up where you left off — check your messages, refresh your ads, and find your match.'
             }
           </p>

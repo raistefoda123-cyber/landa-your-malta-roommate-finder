@@ -20,6 +20,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { AdType } from '@/lib/types';
 import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ImageUpload } from '@/components/ads/ImageUpload';
 
 const adSchema = z.object({
   title: z.string().min(10, 'Title must be at least 10 characters').max(100, 'Title must be less than 100 characters'),
@@ -48,6 +49,7 @@ export default function EditAd() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState<Partial<AdFormData>>({});
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [initialized, setInitialized] = useState(false);
 
   // Initialize form with ad data
@@ -63,6 +65,7 @@ export default function EditAd() {
         whatsapp_visible: ad.whatsapp_visible,
         language_ids: ad.languages?.map(l => l.id) || [],
       });
+      setImageUrls(ad.images?.map(img => img.url) || []);
       setInitialized(true);
     }
   }, [ad, initialized]);
@@ -134,6 +137,23 @@ export default function EditAd() {
           );
 
         if (langError) throw langError;
+      }
+
+      // Update images - delete existing and insert new
+      await supabase.from('ad_images').delete().eq('ad_id', id);
+      
+      if (imageUrls.length > 0) {
+        const { error: imageError } = await supabase
+          .from('ad_images')
+          .insert(
+            imageUrls.map((url, index) => ({
+              ad_id: id!,
+              url,
+              is_primary: index === 0,
+            }))
+          );
+
+        if (imageError) throw imageError;
       }
 
       toast({
@@ -226,6 +246,19 @@ export default function EditAd() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Photos */}
+              {user && (
+                <div className="space-y-2">
+                  <Label>Photos</Label>
+                  <ImageUpload
+                    userId={user.id}
+                    images={imageUrls}
+                    onImagesChange={setImageUrls}
+                    maxImages={6}
+                  />
+                </div>
+              )}
 
               {/* Title */}
               <div className="space-y-2">

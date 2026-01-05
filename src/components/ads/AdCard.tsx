@@ -1,15 +1,18 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Ad } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Euro, Clock, Star, MessageSquare } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { ImageCarousel } from './ImageCarousel';
 
 interface AdCardProps {
   ad: Ad;
 }
 
 export function AdCard({ ad }: AdCardProps) {
+  const navigate = useNavigate();
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -26,9 +29,27 @@ export function AdCard({ ad }: AdCardProps) {
     return daysLeft <= 3;
   };
 
+  const handleCardClick = () => {
+    navigate(`/ads/${ad.id}`);
+  };
+
   return (
-    <Link to={`/ads/${ad.id}`}>
-      <article className={`${ad.is_featured ? 'landa-card-featured' : 'landa-card'} p-5 h-full flex flex-col hover:scale-[1.01] transition-transform`}>
+    <article 
+      className={`${ad.is_featured ? 'landa-card-featured' : 'landa-card'} h-full flex flex-col hover:scale-[1.01] transition-transform cursor-pointer overflow-hidden`}
+      onClick={handleCardClick}
+    >
+      {/* Image Carousel */}
+      {ad.images && ad.images.length > 0 && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ImageCarousel 
+            images={ad.images} 
+            aspectRatio="video"
+            onImageClick={handleCardClick}
+          />
+        </div>
+      )}
+
+      <div className="p-5 flex flex-col flex-1">
         {/* Header with badges */}
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
@@ -107,7 +128,7 @@ export function AdCard({ ad }: AdCardProps) {
             <span>View & Message</span>
           </div>
         </div>
-      </article>
-    </Link>
+      </div>
+    </article>
   );
 }
