@@ -45,8 +45,8 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 │                    Supabase (Backend)                            │
 ├─────────────────────────────────────────────────────────────────┤
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
-│  │   Database   │  │     Auth     │  │    Storage   │          │
-│  │  (PostgreSQL)│  │   (Built-in) │  │   (Planned)  │          │
+│  │   Database   │  │     Auth     │  │   Storage    │          │
+│  │  (PostgreSQL)│  │   (Built-in) │  │  (ad-images) │          │
 │  └──────────────┘  └──────────────┘  └──────────────┘          │
 │                                                                  │
 │  ┌──────────────────────────────────────────────────────────┐   │
@@ -192,6 +192,32 @@ User reports for content moderation (routed to admin dashboard).
 
 - `user_roles` - User roles (admin, user)
 - `suspended_users` - Suspended user records
+
+---
+
+## Storage
+
+### Buckets
+
+#### `ad-images`
+Photo storage for ad listings.
+
+| Property | Value |
+|----------|-------|
+| Public | Yes (publicly accessible URLs) |
+| Max file size | 5MB (enforced client-side) |
+| Allowed types | JPEG, PNG, WebP |
+| Max per ad | 6 images |
+| Folder structure | `{user_id}/{timestamp}-{random}.{ext}` |
+
+### Storage Policies
+
+| Policy | Command | Description |
+|--------|---------|-------------|
+| Anyone can view | SELECT | Public read access |
+| Users can upload | INSERT | Authenticated users can upload |
+| Users can update own | UPDATE | Only own folder |
+| Users can delete own | DELETE | Only own folder |
 
 ---
 
@@ -404,15 +430,14 @@ Track significant architectural changes here:
 | 2026-01-04 | Realtime messaging | Enabled for messages and conversations tables |
 | 2026-01-04 | Mandatory Terms acceptance | Registration requires explicit consent to Terms & Privacy |
 | 2026-01-05 | Report listing system | Frontend modal writes to existing reports table, ready for admin dashboard |
+| 2026-01-05 | Photo uploads | Storage bucket `ad-images`, up to 6 photos per ad with carousel display |
 
 ---
 
 ## Future Enhancements
 
 - [ ] Admin dashboard (reports already routed to database)
-- [ ] Image uploads for ads
-- [ ] Admin dashboard
-- [ ] Image uploads for ads
+- [ ] Profile photo uploads
 - [ ] Email notifications for messages
 - [ ] Push notifications
 - [ ] Identity verification

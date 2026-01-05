@@ -85,12 +85,6 @@ export default function Profile() {
                     </AvatarFallback>
                   </Avatar>
                   <h1 className="text-2xl font-bold">{profile.full_name}</h1>
-                  <div className="flex items-center justify-center gap-2 mt-2">
-                    <span className="inline-flex items-center gap-1 text-sm text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                      <User className="w-3 h-3" />
-                      Verified Member
-                    </span>
-                  </div>
                   <p className="text-muted-foreground flex items-center justify-center gap-1 mt-2 text-sm">
                     <Calendar className="w-4 h-4" />
                     Member since {formatDistanceToNow(new Date(profile.created_at), { addSuffix: true })}

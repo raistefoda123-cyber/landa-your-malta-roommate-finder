@@ -27,21 +27,29 @@ export function FeaturedAds() {
         .limit(6);
 
       if (data) {
-        // Fetch languages for each ad
-        const adsWithLanguages = await Promise.all(
+        // Fetch languages and images for each ad
+        const adsWithDetails = await Promise.all(
           data.map(async (ad) => {
-            const { data: langData } = await supabase
-              .from('ad_languages')
-              .select('language:languages(*)')
-              .eq('ad_id', ad.id);
+            const [langResult, imageResult] = await Promise.all([
+              supabase
+                .from('ad_languages')
+                .select('language:languages(*)')
+                .eq('ad_id', ad.id),
+              supabase
+                .from('ad_images')
+                .select('*')
+                .eq('ad_id', ad.id)
+                .order('is_primary', { ascending: false }),
+            ]);
             
             return {
               ...ad,
-              languages: langData?.map(l => l.language) || [],
+              languages: langResult.data?.map(l => l.language) || [],
+              images: imageResult.data || [],
             } as Ad;
           })
         );
-        setAds(adsWithLanguages);
+        setAds(adsWithDetails);
       }
       setLoading(false);
     };

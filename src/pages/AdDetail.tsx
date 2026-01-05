@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ReportAdModal } from '@/components/ads/ReportAdModal';
+import { ImageCarousel } from '@/components/ads/ImageCarousel';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -160,6 +161,17 @@ export default function AdDetail() {
           )}
 
           <div className="landa-card p-6 md:p-8">
+            {/* Image Gallery */}
+            {ad.images && ad.images.length > 0 && (
+              <div className="mb-6 -mx-6 -mt-6 md:-mx-8 md:-mt-8">
+                <ImageCarousel 
+                  images={ad.images} 
+                  aspectRatio="video"
+                  showNavigation={true}
+                />
+              </div>
+            )}
+
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
               <div className="flex-1">
