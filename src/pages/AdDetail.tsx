@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { useAd, useAdMutations } from '@/hooks/useAds';
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ReportAdModal } from '@/components/ads/ReportAdModal';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,6 +41,7 @@ export default function AdDetail() {
   const { ad, loading } = useAd(id);
   const { user } = useAuth();
   const { refreshAd, archiveAd, deleteAd, loading: mutationLoading } = useAdMutations();
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const isOwner = user && ad && user.id === ad.user_id;
 
@@ -328,8 +331,14 @@ export default function AdDetail() {
                       </Button>
                     </a>
                   )}
-                  {!isOwner && (
-                    <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground" title="Report inappropriate content">
+                  {!isOwner && user && (
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="gap-2 text-muted-foreground hover:text-foreground" 
+                      title="Report inappropriate content"
+                      onClick={() => setReportModalOpen(true)}
+                    >
                       <Flag className="w-4 h-4" />
                       <span className="hidden sm:inline">Report this listing</span>
                       <span className="sm:hidden">Report</span>
@@ -341,6 +350,16 @@ export default function AdDetail() {
           </div>
         </div>
       </div>
+
+      {/* Report Modal */}
+      {ad && (
+        <ReportAdModal
+          adId={ad.id}
+          adTitle={ad.title}
+          isOpen={reportModalOpen}
+          onClose={() => setReportModalOpen(false)}
+        />
+      )}
     </Layout>
   );
 }

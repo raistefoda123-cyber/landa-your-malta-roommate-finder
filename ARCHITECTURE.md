@@ -165,11 +165,33 @@ Conversation metadata for messaging.
 - `user_languages` - User's spoken languages
 - `ad_languages` - Languages for each ad
 
+### Moderation Tables
+
+#### `reports`
+User reports for content moderation (routed to admin dashboard).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| reporter_id | uuid | Reporting user's ID |
+| reported_ad_id | uuid | Reported ad (optional) |
+| reported_user_id | uuid | Reported user (optional) |
+| reason | text | Report reason (spam, misleading, scam, inappropriate, other) |
+| details | text | Additional details (optional, max 500 chars) |
+| status | enum | 'pending', 'reviewed', 'resolved', 'dismissed' |
+| resolved_by | uuid | Admin who resolved (optional) |
+| resolved_at | timestamptz | Resolution timestamp (optional) |
+| created_at | timestamptz | Report creation date |
+
+**Constraints**:
+- One report per user per ad (enforced via frontend check)
+- Users cannot report their own ads (enforced via frontend)
+- Reports visible only to reporter and admins
+
 ### Access Control Tables
 
 - `user_roles` - User roles (admin, user)
 - `suspended_users` - Suspended user records
-- `reports` - User/ad reports
 
 ---
 
@@ -381,12 +403,14 @@ Track significant architectural changes here:
 | 2026-01-04 | Cron jobs | Hourly archive_expired_ads and send-expiry-reminders |
 | 2026-01-04 | Realtime messaging | Enabled for messages and conversations tables |
 | 2026-01-04 | Mandatory Terms acceptance | Registration requires explicit consent to Terms & Privacy |
+| 2026-01-05 | Report listing system | Frontend modal writes to existing reports table, ready for admin dashboard |
 
 ---
 
 ## Future Enhancements
 
-- [ ] Reporting/flagging system (UI exists, backend pending)
+- [ ] Admin dashboard (reports already routed to database)
+- [ ] Image uploads for ads
 - [ ] Admin dashboard
 - [ ] Image uploads for ads
 - [ ] Email notifications for messages
