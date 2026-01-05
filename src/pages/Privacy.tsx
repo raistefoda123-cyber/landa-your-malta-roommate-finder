@@ -72,15 +72,8 @@ export default function Privacy() {
 
             <section>
               <h2 className="text-2xl font-semibold mb-4">Third-Party Services</h2>
-              <p className="text-muted-foreground leading-relaxed mb-4">
-                We use trusted third-party services to operate Landa:
-              </p>
-              <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-                <li><strong>Supabase</strong> — Database and authentication (EU-hosted)</li>
-                <li><strong>Resend</strong> — Transactional email delivery</li>
-              </ul>
-              <p className="text-muted-foreground leading-relaxed mt-4">
-                These providers are GDPR-compliant and process data only as necessary to provide their services.
+              <p className="text-muted-foreground leading-relaxed">
+                We use trusted third-party service providers to host our infrastructure, manage authentication, and send transactional emails. These providers process data only as necessary to operate the platform and comply with GDPR. All infrastructure is hosted within the European Union.
               </p>
             </section>
 
