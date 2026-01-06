@@ -1,8 +1,8 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Ad } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Euro, Clock, Star, MessageSquare } from 'lucide-react';
+import { MapPin, Euro, Clock, Star, MessageSquare, Bed, Bath, ImageIcon } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ImageCarousel } from './ImageCarousel';
 
@@ -33,34 +33,44 @@ export function AdCard({ ad }: AdCardProps) {
     navigate(`/ads/${ad.id}`);
   };
 
+  const hasImages = ad.images && ad.images.length > 0;
+
   return (
     <article 
       className={`${ad.is_featured ? 'landa-card-featured' : 'landa-card'} h-full flex flex-col hover:scale-[1.01] transition-transform cursor-pointer overflow-hidden`}
       onClick={handleCardClick}
     >
-      {/* Image Carousel */}
-      {ad.images && ad.images.length > 0 && (
-        <div onClick={(e) => e.stopPropagation()}>
+      {/* Fixed height image area */}
+      <div className="h-48 relative bg-muted" onClick={(e) => e.stopPropagation()}>
+        {hasImages ? (
           <ImageCarousel 
-            images={ad.images} 
-            aspectRatio="video"
+            images={ad.images!} 
+            aspectRatio="fixed"
             onImageClick={handleCardClick}
           />
-        </div>
-      )}
+        ) : (
+          <div 
+            className="w-full h-full flex flex-col items-center justify-center text-muted-foreground cursor-pointer"
+            onClick={handleCardClick}
+          >
+            <ImageIcon className="w-10 h-10 mb-2 opacity-40" />
+            <span className="text-sm opacity-60">No photos</span>
+          </div>
+        )}
+      </div>
 
       <div className="p-5 flex flex-col flex-1">
         {/* Header with badges */}
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12 border-2 border-background shadow-soft">
+            <Avatar className="h-10 w-10 border-2 border-background shadow-soft">
               <AvatarImage src={ad.profile?.avatar_url || undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+              <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
                 {ad.profile ? getInitials(ad.profile.full_name) : 'U'}
               </AvatarFallback>
             </Avatar>
             <div>
-              <p className="font-semibold text-foreground">{ad.profile?.full_name}</p>
+              <p className="font-semibold text-foreground text-sm">{ad.profile?.full_name}</p>
               <p className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(ad.created_at), { addSuffix: true })}
               </p>
@@ -88,7 +98,7 @@ export function AdCard({ ad }: AdCardProps) {
         </p>
 
         {/* Meta */}
-        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <MapPin className="w-4 h-4 text-primary" />
             <span>{ad.location?.name}</span>
@@ -98,6 +108,24 @@ export function AdCard({ ad }: AdCardProps) {
             <span>€{ad.budget_min} - €{ad.budget_max}/mo</span>
           </div>
         </div>
+
+        {/* Room details */}
+        {(ad.bedrooms !== null || ad.bathrooms !== null) && (
+          <div className="flex gap-3 text-sm text-muted-foreground mt-2">
+            {ad.bedrooms !== null && (
+              <div className="flex items-center gap-1">
+                <Bed className="w-4 h-4" />
+                <span>{ad.bedrooms}</span>
+              </div>
+            )}
+            {ad.bathrooms !== null && (
+              <div className="flex items-center gap-1">
+                <Bath className="w-4 h-4" />
+                <span>{ad.bathrooms}</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Languages */}
         {ad.languages && ad.languages.length > 0 && (

@@ -82,6 +82,8 @@ export type Database = {
       ads: {
         Row: {
           ad_type: Database["public"]["Enums"]["ad_type"]
+          bathrooms: number | null
+          bedrooms: number | null
           budget_max: number
           budget_min: number
           created_at: string
@@ -102,6 +104,8 @@ export type Database = {
         }
         Insert: {
           ad_type: Database["public"]["Enums"]["ad_type"]
+          bathrooms?: number | null
+          bedrooms?: number | null
           budget_max: number
           budget_min: number
           created_at?: string
@@ -122,6 +126,8 @@ export type Database = {
         }
         Update: {
           ad_type?: Database["public"]["Enums"]["ad_type"]
+          bathrooms?: number | null
+          bedrooms?: number | null
           budget_max?: number
           budget_min?: number
           created_at?: string

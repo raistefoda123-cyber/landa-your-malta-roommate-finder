@@ -35,6 +35,8 @@ export interface Ad {
   location_id: string;
   budget_min: number;
   budget_max: number;
+  bedrooms: number | null;
+  bathrooms: number | null;
   is_featured: boolean;
   is_priority: boolean;
   status: AdStatus;

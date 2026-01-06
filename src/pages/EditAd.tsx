@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -21,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { AdType } from '@/lib/types';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ImageUpload } from '@/components/ads/ImageUpload';
+import { WhatsAppField } from '@/components/ads/WhatsAppField';
+import { RoomDetailsFields } from '@/components/ads/RoomDetailsFields';
 
 const adSchema = z.object({
   title: z.string().min(10, 'Title must be at least 10 characters').max(100, 'Title must be less than 100 characters'),
@@ -29,11 +30,17 @@ const adSchema = z.object({
   location_id: z.string().uuid('Please select a location'),
   budget_min: z.number().min(0, 'Budget must be positive').max(10000, 'Budget must be less than €10,000'),
   budget_max: z.number().min(0, 'Budget must be positive').max(10000, 'Budget must be less than €10,000'),
+  bedrooms: z.number().min(0).max(20).nullable(),
+  bathrooms: z.number().min(0).max(10).nullable(),
   whatsapp_visible: z.boolean(),
+  whatsapp_number: z.string().optional(),
   language_ids: z.array(z.string()).min(1, 'Select at least one language'),
 }).refine(data => data.budget_max >= data.budget_min, {
   message: 'Maximum budget must be greater than minimum',
   path: ['budget_max'],
+}).refine(data => !data.whatsapp_visible || (data.whatsapp_number && data.whatsapp_number.trim().length > 0), {
+  message: 'Please enter a WhatsApp number',
+  path: ['whatsapp_number'],
 });
 
 type AdFormData = z.infer<typeof adSchema>;
@@ -41,7 +48,7 @@ type AdFormData = z.infer<typeof adSchema>;
 export default function EditAd() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, profile, isLoading: authLoading } = useAuth();
   const { ad, loading: adLoading } = useAd(id);
   const { locations, languages, loading: dataLoading } = useLocationsAndLanguages();
   const { toast } = useToast();
@@ -62,7 +69,10 @@ export default function EditAd() {
         location_id: ad.location_id,
         budget_min: ad.budget_min,
         budget_max: ad.budget_max,
+        bedrooms: ad.bedrooms,
+        bathrooms: ad.bathrooms,
         whatsapp_visible: ad.whatsapp_visible,
+        whatsapp_number: ad.profile?.whatsapp_number || '',
         language_ids: ad.languages?.map(l => l.id) || [],
       });
       setImageUrls(ad.images?.map(img => img.url) || []);
@@ -107,6 +117,17 @@ export default function EditAd() {
     setSubmitting(true);
     
     try {
+      // Update profile WhatsApp if visible and different
+      if (result.data.whatsapp_visible && result.data.whatsapp_number) {
+        const trimmedNumber = result.data.whatsapp_number.trim();
+        if (trimmedNumber !== profile?.whatsapp_number) {
+          await supabase
+            .from('profiles')
+            .update({ whatsapp_number: trimmedNumber })
+            .eq('id', user!.id);
+        }
+      }
+
       // Update the ad
       const { error: adError } = await supabase
         .from('ads')
@@ -117,6 +138,8 @@ export default function EditAd() {
           location_id: result.data.location_id,
           budget_min: result.data.budget_min,
           budget_max: result.data.budget_max,
+          bedrooms: result.data.bedrooms,
+          bathrooms: result.data.bathrooms,
           whatsapp_visible: result.data.whatsapp_visible,
         })
         .eq('id', id);
@@ -124,7 +147,8 @@ export default function EditAd() {
       if (adError) throw adError;
 
       // Update languages - delete existing and insert new
-      await supabase.from('ad_languages').delete().eq('ad_id', id);
+      const { error: deleteLangError } = await supabase.from('ad_languages').delete().eq('ad_id', id);
+      if (deleteLangError) console.warn('Error deleting languages:', deleteLangError);
       
       if (result.data.language_ids.length > 0) {
         const { error: langError } = await supabase
@@ -140,7 +164,8 @@ export default function EditAd() {
       }
 
       // Update images - delete existing and insert new
-      await supabase.from('ad_images').delete().eq('ad_id', id);
+      const { error: deleteImgError } = await supabase.from('ad_images').delete().eq('ad_id', id);
+      if (deleteImgError) console.warn('Error deleting images:', deleteImgError);
       
       if (imageUrls.length > 0) {
         const { error: imageError } = await supabase
@@ -295,6 +320,15 @@ export default function EditAd() {
                 </div>
               </div>
 
+              {/* Room Details (bedrooms/bathrooms) */}
+              <RoomDetailsFields
+                bedrooms={formData.bedrooms ?? null}
+                bathrooms={formData.bathrooms ?? null}
+                onBedroomsChange={(val) => setFormData(prev => ({ ...prev, bedrooms: val }))}
+                onBathroomsChange={(val) => setFormData(prev => ({ ...prev, bathrooms: val }))}
+                adType={formData.ad_type || 'looking_for_flatmate'}
+              />
+
               {/* Location */}
               <div className="space-y-2">
                 <Label htmlFor="location">Location in Malta</Label>
@@ -369,22 +403,15 @@ export default function EditAd() {
                 {errors.language_ids && <p className="text-sm text-destructive">{errors.language_ids}</p>}
               </div>
 
-              {/* WhatsApp visibility */}
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-secondary/50">
-                <Checkbox
-                  id="whatsapp"
-                  checked={formData.whatsapp_visible}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, whatsapp_visible: checked as boolean }))}
-                />
-                <div>
-                  <Label htmlFor="whatsapp" className="font-medium cursor-pointer">
-                    Show my WhatsApp number
-                  </Label>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Allow others to contact you directly via WhatsApp
-                  </p>
-                </div>
-              </div>
+              {/* WhatsApp */}
+              <WhatsAppField
+                whatsappVisible={formData.whatsapp_visible || false}
+                whatsappNumber={formData.whatsapp_number || ''}
+                profileWhatsApp={profile?.whatsapp_number}
+                onVisibilityChange={(visible) => setFormData(prev => ({ ...prev, whatsapp_visible: visible }))}
+                onNumberChange={(number) => setFormData(prev => ({ ...prev, whatsapp_number: number }))}
+                error={errors.whatsapp_number}
+              />
 
               {/* Submit */}
               <div className="flex gap-3">

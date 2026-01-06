@@ -4,7 +4,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 
 interface ImageCarouselProps {
   images: Array<{ url: string; is_primary?: boolean }>;
-  aspectRatio?: 'square' | 'video';
+  aspectRatio?: 'square' | 'video' | 'fixed';
   showNavigation?: boolean;
   onImageClick?: () => void;
 }
@@ -57,7 +57,7 @@ export function ImageCarousel({
     return 0;
   });
 
-  const aspectClass = aspectRatio === 'square' ? 'aspect-square' : 'aspect-video';
+  const aspectClass = aspectRatio === 'square' ? 'aspect-square' : aspectRatio === 'fixed' ? 'h-48' : 'aspect-video';
 
   if (sortedImages.length === 0) {
     return (

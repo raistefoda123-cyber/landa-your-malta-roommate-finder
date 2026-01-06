@@ -125,6 +125,8 @@ Flatmate/room listings.
 | location_id | uuid | Reference to malta_locations |
 | budget_min | integer | Minimum budget (€) |
 | budget_max | integer | Maximum budget (€) |
+| bedrooms | integer | Number of bedrooms (optional, nullable) |
+| bathrooms | integer | Number of bathrooms (optional, nullable) |
 | is_featured | boolean | Featured listing flag |
 | is_priority | boolean | Priority listing flag |
 | status | enum | 'active', 'archived', 'removed' |
@@ -133,6 +135,10 @@ Flatmate/room listings.
 | refreshed_at | timestamptz | Last refresh date |
 | reminder_sent_3_days | boolean | 3-day reminder sent |
 | reminder_sent_1_day | boolean | 1-day reminder sent |
+
+**Constraints**:
+- bedrooms: 0-20 (nullable)
+- bathrooms: 0-10 (nullable)
 
 #### `messages`
 Direct messages between users.
@@ -431,6 +437,9 @@ Track significant architectural changes here:
 | 2026-01-04 | Mandatory Terms acceptance | Registration requires explicit consent to Terms & Privacy |
 | 2026-01-05 | Report listing system | Frontend modal writes to existing reports table, ready for admin dashboard |
 | 2026-01-05 | Photo uploads | Storage bucket `ad-images`, up to 6 photos per ad with carousel display |
+| 2026-01-06 | Bedrooms/bathrooms fields | Added optional bedroom/bathroom counts for room offerings |
+| 2026-01-06 | WhatsApp per-ad toggle | WhatsApp number input with profile pre-fill and per-ad visibility toggle |
+| 2026-01-06 | Related ads | Similar listings shown on ad detail page based on type, location, and price |
 
 ---
 
