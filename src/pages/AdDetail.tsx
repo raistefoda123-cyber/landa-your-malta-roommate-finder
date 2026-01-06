@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ReportAdModal } from '@/components/ads/ReportAdModal';
 import { ImageCarousel } from '@/components/ads/ImageCarousel';
+import { RelatedAds } from '@/components/ads/RelatedAds';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +34,8 @@ import {
   Trash2,
   Flag,
   ExternalLink,
+  Bed,
+  Bath,
 } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 
@@ -207,6 +210,18 @@ export default function AdDetail() {
                     </span>
                     <span>/month</span>
                   </div>
+                  {ad.bedrooms !== null && (
+                    <div className="flex items-center gap-1">
+                      <Bed className="w-4 h-4 text-primary" />
+                      <span>{ad.bedrooms} bed{ad.bedrooms !== 1 ? 's' : ''}</span>
+                    </div>
+                  )}
+                  {ad.bathrooms !== null && (
+                    <div className="flex items-center gap-1">
+                      <Bath className="w-4 h-4 text-primary" />
+                      <span>{ad.bathrooms} bath{ad.bathrooms !== 1 ? 's' : ''}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -360,6 +375,9 @@ export default function AdDetail() {
               </div>
             </div>
           </div>
+
+          {/* Related Ads */}
+          <RelatedAds currentAd={ad} limit={4} />
         </div>
       </div>
 

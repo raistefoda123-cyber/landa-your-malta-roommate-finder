@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Layout } from '@/components/layout/Layout';
@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -22,6 +21,8 @@ import { AdType } from '@/lib/types';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ImageUpload } from '@/components/ads/ImageUpload';
+import { WhatsAppField } from '@/components/ads/WhatsAppField';
+import { RoomDetailsFields } from '@/components/ads/RoomDetailsFields';
 
 const adSchema = z.object({
   title: z.string().min(10, 'Title must be at least 10 characters').max(100, 'Title must be less than 100 characters'),
@@ -30,18 +31,24 @@ const adSchema = z.object({
   location_id: z.string().uuid('Please select a location'),
   budget_min: z.number().min(0, 'Budget must be positive').max(10000, 'Budget must be less than €10,000'),
   budget_max: z.number().min(0, 'Budget must be positive').max(10000, 'Budget must be less than €10,000'),
+  bedrooms: z.number().min(0).max(20).nullable(),
+  bathrooms: z.number().min(0).max(10).nullable(),
   whatsapp_visible: z.boolean(),
+  whatsapp_number: z.string().optional(),
   language_ids: z.array(z.string()).min(1, 'Select at least one language'),
 }).refine(data => data.budget_max >= data.budget_min, {
   message: 'Maximum budget must be greater than minimum',
   path: ['budget_max'],
+}).refine(data => !data.whatsapp_visible || (data.whatsapp_number && data.whatsapp_number.trim().length > 0), {
+  message: 'Please enter a WhatsApp number',
+  path: ['whatsapp_number'],
 });
 
 type AdFormData = z.infer<typeof adSchema>;
 
 export default function CreateAd() {
   const navigate = useNavigate();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, profile, isLoading: authLoading } = useAuth();
   const { locations, languages, loading: dataLoading } = useLocationsAndLanguages();
   const { toast } = useToast();
   
@@ -56,9 +63,19 @@ export default function CreateAd() {
     location_id: '',
     budget_min: 300,
     budget_max: 600,
+    bedrooms: null,
+    bathrooms: null,
     whatsapp_visible: false,
+    whatsapp_number: '',
     language_ids: [],
   });
+
+  // Pre-fill WhatsApp from profile
+  useEffect(() => {
+    if (profile?.whatsapp_number && !formData.whatsapp_number) {
+      setFormData(prev => ({ ...prev, whatsapp_number: profile.whatsapp_number || '' }));
+    }
+  }, [profile]);
 
   // Redirect if not logged in
   if (!authLoading && !user) {
@@ -86,6 +103,17 @@ export default function CreateAd() {
     setSubmitting(true);
     
     try {
+      // Update profile WhatsApp if visible and different
+      if (result.data.whatsapp_visible && result.data.whatsapp_number) {
+        const trimmedNumber = result.data.whatsapp_number.trim();
+        if (trimmedNumber !== profile?.whatsapp_number) {
+          await supabase
+            .from('profiles')
+            .update({ whatsapp_number: trimmedNumber })
+            .eq('id', user!.id);
+        }
+      }
+
       // Create the ad
       const { data: ad, error: adError } = await supabase
         .from('ads')
@@ -97,6 +125,8 @@ export default function CreateAd() {
           location_id: result.data.location_id,
           budget_min: result.data.budget_min,
           budget_max: result.data.budget_max,
+          bedrooms: result.data.bedrooms,
+          bathrooms: result.data.bathrooms,
           whatsapp_visible: result.data.whatsapp_visible,
         })
         .select()
@@ -260,6 +290,15 @@ export default function CreateAd() {
                 </div>
               </div>
 
+              {/* Room Details (bedrooms/bathrooms) */}
+              <RoomDetailsFields
+                bedrooms={formData.bedrooms ?? null}
+                bathrooms={formData.bathrooms ?? null}
+                onBedroomsChange={(val) => setFormData(prev => ({ ...prev, bedrooms: val }))}
+                onBathroomsChange={(val) => setFormData(prev => ({ ...prev, bathrooms: val }))}
+                adType={formData.ad_type || 'looking_for_flatmate'}
+              />
+
               {/* Location */}
               <div className="space-y-2">
                 <Label htmlFor="location">Location in Malta</Label>
@@ -334,22 +373,15 @@ export default function CreateAd() {
                 {errors.language_ids && <p className="text-sm text-destructive">{errors.language_ids}</p>}
               </div>
 
-              {/* WhatsApp visibility */}
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-secondary/50">
-                <Checkbox
-                  id="whatsapp"
-                  checked={formData.whatsapp_visible}
-                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, whatsapp_visible: checked as boolean }))}
-                />
-                <div>
-                  <Label htmlFor="whatsapp" className="font-medium cursor-pointer">
-                    Show my WhatsApp number
-                  </Label>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Allow others to contact you directly via WhatsApp
-                  </p>
-                </div>
-              </div>
+              {/* WhatsApp */}
+              <WhatsAppField
+                whatsappVisible={formData.whatsapp_visible || false}
+                whatsappNumber={formData.whatsapp_number || ''}
+                profileWhatsApp={profile?.whatsapp_number}
+                onVisibilityChange={(visible) => setFormData(prev => ({ ...prev, whatsapp_visible: visible }))}
+                onNumberChange={(number) => setFormData(prev => ({ ...prev, whatsapp_number: number }))}
+                error={errors.whatsapp_number}
+              />
 
               {/* Submit */}
               <Button
