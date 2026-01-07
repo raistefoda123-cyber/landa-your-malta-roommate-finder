@@ -12,6 +12,7 @@ interface AdCardProps {
 
 export function AdCard({ ad }: AdCardProps) {
   const navigate = useNavigate();
+  const profileName = ad.profile?.full_name || 'User';
 
   const getInitials = (name: string) => {
     return name
@@ -61,20 +62,20 @@ export function AdCard({ ad }: AdCardProps) {
 
       <div className="p-5 flex flex-col flex-1">
         {/* Header with badges */}
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 border-2 border-background shadow-soft">
-              <AvatarImage src={ad.profile?.avatar_url || undefined} />
-              <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-                {ad.profile ? getInitials(ad.profile.full_name) : 'U'}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <p className="font-semibold text-foreground text-sm">{ad.profile?.full_name}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatDistanceToNow(new Date(ad.created_at), { addSuffix: true })}
-              </p>
-            </div>
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <Avatar className="h-10 w-10 border-2 border-background shadow-soft">
+                <AvatarImage src={ad.profile?.avatar_url || undefined} />
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
+                {getInitials(profileName)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+              <p className="font-semibold text-foreground text-sm">{profileName}</p>
+                <p className="text-xs text-muted-foreground">
+                  {formatDistanceToNow(new Date(ad.created_at), { addSuffix: true })}
+                </p>
+              </div>
           </div>
           <div className="flex flex-col items-end gap-1">
             {ad.is_featured && (

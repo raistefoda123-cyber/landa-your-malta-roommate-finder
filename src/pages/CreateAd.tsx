@@ -139,7 +139,10 @@ export default function CreateAd() {
       if (pendingFiles.length > 0) {
         for (const file of pendingFiles) {
           const fileExt = file.name.split('.').pop() || 'jpg';
-          const fileName = `${user!.id}/${ad.id}/${crypto.randomUUID()}.${fileExt}`;
+          const uploadId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          const fileName = `${user!.id}/${ad.id}/${uploadId}.${fileExt}`;
 
           const { error: uploadError } = await supabase.storage
             .from('ad-images')

@@ -86,13 +86,28 @@ export function useAds(options: UseAdsOptions = {}) {
 
       if (data) {
         const userIds = [...new Set(data.map((ad) => ad.user_id))];
-        const { data: profileData } = userIds.length > 0
+        const { data: profileData, error: profileError } = userIds.length > 0
           ? await supabase
               .from('profiles_public')
-              .select('*')
+              .select('id, full_name, bio, avatar_url, created_at')
               .in('id', userIds)
-          : { data: [] };
+          : { data: [], error: null };
+        if (profileError) {
+          console.warn('Public profiles unavailable:', profileError);
+          toast({
+            title: 'Profile data unavailable',
+            description: 'Public profile info is not accessible yet. Showing limited details.',
+            variant: 'destructive',
+          });
+        }
         const profileMap = new Map((profileData || []).map((profile) => [profile.id, profile]));
+        const fallbackProfile = {
+          id: '',
+          full_name: 'User',
+          bio: null,
+          avatar_url: null,
+          created_at: new Date(0).toISOString(),
+        };
 
         // Fetch languages and images for each ad
         const adsWithDetails = await Promise.all(
@@ -111,7 +126,7 @@ export function useAds(options: UseAdsOptions = {}) {
             
             return {
               ...ad,
-              profile: profileMap.get(ad.user_id),
+              profile: profileMap.get(ad.user_id) || { ...fallbackProfile, id: ad.user_id },
               languages: langResult.data?.map(l => l.language).filter(Boolean) || [],
               images: imageResult.data || [],
             } as Ad;
@@ -164,11 +179,26 @@ export function useAd(adId: string | undefined) {
         if (error) throw error;
 
         if (data) {
-          const { data: profileData } = await supabase
+          const { data: profileData, error: profileError } = await supabase
             .from('profiles_public')
-            .select('*')
+            .select('id, full_name, bio, avatar_url, created_at')
             .eq('id', data.user_id)
             .maybeSingle();
+          if (profileError) {
+            console.warn('Public profile unavailable:', profileError);
+            toast({
+              title: 'Profile data unavailable',
+              description: 'Public profile info is not accessible yet. Showing limited details.',
+              variant: 'destructive',
+            });
+          }
+          const fallbackProfile = {
+            id: data.user_id,
+            full_name: 'User',
+            bio: null,
+            avatar_url: null,
+            created_at: new Date(0).toISOString(),
+          };
 
           // Fetch languages
           const { data: langData } = await supabase
@@ -185,7 +215,7 @@ export function useAd(adId: string | undefined) {
 
           setAd({
             ...data,
-            profile: profileData || undefined,
+            profile: profileData || fallbackProfile,
             languages: langData?.map(l => l.language).filter(Boolean) || [],
             images: imageData || [],
           } as Ad);

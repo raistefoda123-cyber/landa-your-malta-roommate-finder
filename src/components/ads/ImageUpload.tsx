@@ -31,6 +31,10 @@ export function ImageUpload({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const stagedFiles = pendingFiles ?? [];
+  const generateId = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
   useEffect(() => {
     const urls = stagedFiles.map((file) => URL.createObjectURL(file));
@@ -92,7 +96,7 @@ export function ImageUpload({
       } else {
         for (const file of filesToUpload) {
           const fileExt = file.name.split('.').pop() || 'jpg';
-          const fileName = `${userId}/${adId}/${crypto.randomUUID()}.${fileExt}`;
+          const fileName = `${userId}/${adId}/${generateId()}.${fileExt}`;
 
           const { error: uploadError } = await supabase.storage
             .from('ad-images')

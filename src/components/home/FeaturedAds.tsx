@@ -5,20 +5,22 @@ import { Ad } from '@/lib/types';
 import { AdCard } from '@/components/ads/AdCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 import { ArrowRight } from 'lucide-react';
 
 export function FeaturedAds() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchAds = async () => {
-      const { data } = await supabase
-        .from('ads')
-        .select(`
-          *,
-          location:malta_locations(*)
-        `)
+        const { data } = await supabase
+          .from('ads')
+          .select(`
+            *,
+            location:malta_locations(*)
+          `)
         .eq('status', 'active')
         .order('is_featured', { ascending: false })
         .order('is_priority', { ascending: false })
@@ -27,13 +29,28 @@ export function FeaturedAds() {
 
       if (data) {
         const userIds = [...new Set(data.map((ad) => ad.user_id))];
-        const { data: profileData } = userIds.length > 0
+        const { data: profileData, error: profileError } = userIds.length > 0
           ? await supabase
               .from('profiles_public')
-              .select('*')
+              .select('id, full_name, bio, avatar_url, created_at')
               .in('id', userIds)
-          : { data: [] };
+          : { data: [], error: null };
+        if (profileError) {
+          console.warn('Public profiles unavailable:', profileError);
+          toast({
+            title: 'Profile data unavailable',
+            description: 'Public profile info is not accessible yet. Showing limited details.',
+            variant: 'destructive',
+          });
+        }
         const profileMap = new Map((profileData || []).map((profile) => [profile.id, profile]));
+        const fallbackProfile = {
+          id: '',
+          full_name: 'User',
+          bio: null,
+          avatar_url: null,
+          created_at: new Date(0).toISOString(),
+        };
 
         // Fetch languages and images for each ad
         const adsWithDetails = await Promise.all(
@@ -52,7 +69,7 @@ export function FeaturedAds() {
             
             return {
               ...ad,
-              profile: profileMap.get(ad.user_id),
+              profile: profileMap.get(ad.user_id) || { ...fallbackProfile, id: ad.user_id },
               languages: langResult.data?.map(l => l.language) || [],
               images: imageResult.data || [],
             } as Ad;

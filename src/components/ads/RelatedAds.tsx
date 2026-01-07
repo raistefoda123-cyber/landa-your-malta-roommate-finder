@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Ad } from '@/lib/types';
 import { AdCard } from './AdCard';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 interface RelatedAdsProps {
   currentAd: Ad;
@@ -12,6 +13,7 @@ interface RelatedAdsProps {
 export function RelatedAds({ currentAd, limit = 4 }: RelatedAdsProps) {
   const [ads, setAds] = useState<Ad[]>([]);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchRelatedAds = async () => {
@@ -42,13 +44,28 @@ export function RelatedAds({ currentAd, limit = 4 }: RelatedAdsProps) {
 
         if (data && data.length > 0) {
           const userIds = [...new Set(data.map((ad) => ad.user_id))];
-          const { data: profileData } = userIds.length > 0
+          const { data: profileData, error: profileError } = userIds.length > 0
             ? await supabase
                 .from('profiles_public')
-                .select('*')
+                .select('id, full_name, bio, avatar_url, created_at')
                 .in('id', userIds)
-            : { data: [] };
+            : { data: [], error: null };
+          if (profileError) {
+            console.warn('Public profiles unavailable:', profileError);
+            toast({
+              title: 'Profile data unavailable',
+              description: 'Public profile info is not accessible yet. Showing limited details.',
+              variant: 'destructive',
+            });
+          }
           const profileMap = new Map((profileData || []).map((profile) => [profile.id, profile]));
+          const fallbackProfile = {
+            id: '',
+            full_name: 'User',
+            bio: null,
+            avatar_url: null,
+            created_at: new Date(0).toISOString(),
+          };
 
           // Sort to prioritize same/nearby location
           const sorted = data.sort((a, b) => {
@@ -77,7 +94,7 @@ export function RelatedAds({ currentAd, limit = 4 }: RelatedAdsProps) {
               
               return {
                 ...ad,
-                profile: profileMap.get(ad.user_id),
+                profile: profileMap.get(ad.user_id) || { ...fallbackProfile, id: ad.user_id },
                 images: imageData || [],
               } as Ad;
             })

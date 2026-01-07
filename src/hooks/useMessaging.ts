@@ -34,6 +34,7 @@ export function useConversations() {
       if (error) throw error;
 
       if (data) {
+        let profileNotified = false;
         // Fetch other user profiles and unread counts for each conversation
         const conversationsWithDetails = await Promise.all(
           data.map(async (conv) => {
@@ -42,11 +43,29 @@ export function useConversations() {
               : conv.participant_1;
 
             // Get other user profile
-            const { data: profileData } = await supabase
+            const { data: profileData, error: profileError } = await supabase
               .from('profiles_public')
-              .select('*')
+              .select('id, full_name, bio, avatar_url, created_at')
               .eq('id', otherUserId)
               .maybeSingle();
+            if (profileError) {
+              console.warn('Public profile unavailable:', profileError);
+              if (!profileNotified) {
+                toast({
+                  title: 'Profile data unavailable',
+                  description: 'Public profile info is not accessible yet. Showing limited details.',
+                  variant: 'destructive',
+                });
+                profileNotified = true;
+              }
+            }
+            const fallbackProfile = {
+              id: otherUserId,
+              full_name: 'User',
+              bio: null,
+              avatar_url: null,
+              created_at: new Date(0).toISOString(),
+            };
 
             // Get unread count
             const { count } = await supabase
@@ -67,7 +86,7 @@ export function useConversations() {
 
             return {
               ...conv,
-              other_user: profileData as PublicProfile | undefined,
+              other_user: (profileData || fallbackProfile) as PublicProfile,
               unread_count: count || 0,
               last_message: lastMessageData as Message | undefined,
             } as Conversation;

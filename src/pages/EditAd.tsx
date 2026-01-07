@@ -114,6 +114,15 @@ export default function EditAd() {
       return;
     }
 
+    if (!id) {
+      toast({
+        title: 'Error',
+        description: 'Missing ad ID. Please refresh and try again.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setSubmitting(true);
     
     try {
@@ -124,31 +133,33 @@ export default function EditAd() {
           await supabase
             .from('profiles')
             .update({ whatsapp_number: trimmedNumber })
-            .eq('id', user!.id);
+          .eq('id', user!.id);
         }
       }
+
+      const updatePayload = {
+        title: result.data.title.trim(),
+        description: result.data.description.trim(),
+        ad_type: result.data.ad_type as AdType,
+        location_id: result.data.location_id,
+        budget_min: result.data.budget_min,
+        budget_max: result.data.budget_max,
+        bedrooms: result.data.bedrooms,
+        bathrooms: result.data.bathrooms,
+        whatsapp_visible: result.data.whatsapp_visible,
+      };
 
       // Update the ad
       const { error: adError } = await supabase
         .from('ads')
-        .update({
-          title: result.data.title.trim(),
-          description: result.data.description.trim(),
-          ad_type: result.data.ad_type as AdType,
-          location_id: result.data.location_id,
-          budget_min: result.data.budget_min,
-          budget_max: result.data.budget_max,
-          bedrooms: result.data.bedrooms,
-          bathrooms: result.data.bathrooms,
-          whatsapp_visible: result.data.whatsapp_visible,
-        })
+        .update(updatePayload)
         .eq('id', id);
 
-      if (adError) throw adError;
+      if (adError) throw new Error(`Update failed: ${adError.message}`);
 
       // Update languages - delete existing and insert new
       const { error: deleteLangError } = await supabase.from('ad_languages').delete().eq('ad_id', id);
-      if (deleteLangError) console.warn('Error deleting languages:', deleteLangError);
+      if (deleteLangError) throw new Error(`Failed to update languages: ${deleteLangError.message}`);
       
       if (result.data.language_ids.length > 0) {
         const { error: langError } = await supabase
@@ -160,12 +171,12 @@ export default function EditAd() {
             }))
           );
 
-        if (langError) throw langError;
+        if (langError) throw new Error(`Failed to update languages: ${langError.message}`);
       }
 
       // Update images - delete existing and insert new
       const { error: deleteImgError } = await supabase.from('ad_images').delete().eq('ad_id', id);
-      if (deleteImgError) console.warn('Error deleting images:', deleteImgError);
+      if (deleteImgError) throw new Error(`Failed to update images: ${deleteImgError.message}`);
       
       if (imageUrls.length > 0) {
         const { error: imageError } = await supabase
@@ -178,7 +189,7 @@ export default function EditAd() {
             }))
           );
 
-        if (imageError) throw imageError;
+        if (imageError) throw new Error(`Failed to update images: ${imageError.message}`);
       }
 
       toast({
