@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Profile, Language, Ad } from '@/lib/types';
+import { Profile, PublicProfile, Language, Ad } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
-interface ProfileWithDetails extends Profile {
+interface ProfileWithDetails extends PublicProfile {
   languages?: Language[];
   activeAds?: Ad[];
 }
@@ -29,7 +29,7 @@ export function usePublicProfile(userId: string | undefined) {
       try {
         // Fetch profile
         const { data: profileData, error } = await supabase
-          .from('profiles')
+          .from('profiles_public')
           .select('*')
           .eq('id', userId)
           .maybeSingle();

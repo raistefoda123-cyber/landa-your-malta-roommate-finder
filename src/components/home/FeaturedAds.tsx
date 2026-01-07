@@ -17,8 +17,7 @@ export function FeaturedAds() {
         .from('ads')
         .select(`
           *,
-          location:malta_locations(*),
-          profile:profiles(*)
+          location:malta_locations(*)
         `)
         .eq('status', 'active')
         .order('is_featured', { ascending: false })
@@ -27,6 +26,15 @@ export function FeaturedAds() {
         .limit(6);
 
       if (data) {
+        const userIds = [...new Set(data.map((ad) => ad.user_id))];
+        const { data: profileData } = userIds.length > 0
+          ? await supabase
+              .from('profiles_public')
+              .select('*')
+              .in('id', userIds)
+          : { data: [] };
+        const profileMap = new Map((profileData || []).map((profile) => [profile.id, profile]));
+
         // Fetch languages and images for each ad
         const adsWithDetails = await Promise.all(
           data.map(async (ad) => {
@@ -44,6 +52,7 @@ export function FeaturedAds() {
             
             return {
               ...ad,
+              profile: profileMap.get(ad.user_id),
               languages: langResult.data?.map(l => l.language) || [],
               images: imageResult.data || [],
             } as Ad;

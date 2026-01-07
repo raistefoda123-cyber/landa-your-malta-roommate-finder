@@ -72,13 +72,13 @@ export default function EditAd() {
         bedrooms: ad.bedrooms,
         bathrooms: ad.bathrooms,
         whatsapp_visible: ad.whatsapp_visible,
-        whatsapp_number: ad.profile?.whatsapp_number || '',
+        whatsapp_number: profile?.whatsapp_number || '',
         language_ids: ad.languages?.map(l => l.id) || [],
       });
       setImageUrls(ad.images?.map(img => img.url) || []);
       setInitialized(true);
     }
-  }, [ad, initialized]);
+  }, [ad, initialized, profile]);
 
   // Check ownership
   useEffect(() => {
@@ -278,6 +278,7 @@ export default function EditAd() {
                   <Label>Photos</Label>
                   <ImageUpload
                     userId={user.id}
+                    adId={id}
                     images={imageUrls}
                     onImagesChange={setImageUrls}
                     maxImages={6}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Message, Conversation, Profile } from '@/lib/types';
+import { Message, Conversation, PublicProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -43,7 +43,7 @@ export function useConversations() {
 
             // Get other user profile
             const { data: profileData } = await supabase
-              .from('profiles')
+              .from('profiles_public')
               .select('*')
               .eq('id', otherUserId)
               .maybeSingle();
@@ -67,7 +67,7 @@ export function useConversations() {
 
             return {
               ...conv,
-              other_user: profileData as Profile | undefined,
+              other_user: profileData as PublicProfile | undefined,
               unread_count: count || 0,
               last_message: lastMessageData as Message | undefined,
             } as Conversation;
@@ -139,11 +139,7 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
     try {
       const { data, error } = await supabase
         .from('messages')
-        .select(`
-          *,
-          sender:profiles!messages_sender_id_fkey(*),
-          receiver:profiles!messages_receiver_id_fkey(*)
-        `)
+        .select('*')
         .or(`and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`)
         .order('created_at', { ascending: true });
 

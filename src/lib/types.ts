@@ -26,6 +26,14 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface PublicProfile {
+  id: string;
+  full_name: string;
+  bio: string | null;
+  avatar_url: string | null;
+  created_at: string;
+}
+
 export interface Ad {
   id: string;
   user_id: string;
@@ -47,7 +55,7 @@ export interface Ad {
   refreshed_at: string | null;
   // Joined data
   location?: MaltaLocation;
-  profile?: Profile;
+  profile?: PublicProfile;
   languages?: Language[];
   images?: AdImage[];
 }
@@ -68,8 +76,8 @@ export interface Message {
   content: string;
   is_read: boolean;
   created_at: string;
-  sender?: Profile;
-  receiver?: Profile;
+  sender?: PublicProfile;
+  receiver?: PublicProfile;
 }
 
 export interface Conversation {
@@ -79,7 +87,7 @@ export interface Conversation {
   ad_id: string | null;
   last_message_at: string;
   created_at: string;
-  other_user?: Profile;
+  other_user?: PublicProfile;
   ad?: Ad;
   last_message?: Message;
   unread_count?: number;

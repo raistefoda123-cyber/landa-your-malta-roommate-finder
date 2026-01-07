@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -6,24 +6,45 @@ import { ImagePlus, X, Loader2, AlertCircle } from 'lucide-react';
 
 interface ImageUploadProps {
   userId: string;
+  adId?: string;
   images: string[];
   onImagesChange: (images: string[]) => void;
+  pendingFiles?: File[];
+  onPendingFilesChange?: (files: File[]) => void;
   maxImages?: number;
 }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function ImageUpload({ userId, images, onImagesChange, maxImages = 6 }: ImageUploadProps) {
+export function ImageUpload({
+  userId,
+  adId,
+  images,
+  onImagesChange,
+  pendingFiles,
+  onPendingFilesChange,
+  maxImages = 6,
+}: ImageUploadProps) {
   const [uploading, setUploading] = useState(false);
+  const [pendingPreviewUrls, setPendingPreviewUrls] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const stagedFiles = pendingFiles ?? [];
+
+  useEffect(() => {
+    const urls = stagedFiles.map((file) => URL.createObjectURL(file));
+    setPendingPreviewUrls(urls);
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [stagedFiles]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const remainingSlots = maxImages - images.length;
+    const remainingSlots = maxImages - (images.length + stagedFiles.length);
     if (remainingSlots <= 0) {
       toast({
         title: 'Maximum images reached',
@@ -59,28 +80,39 @@ export function ImageUpload({ userId, images, onImagesChange, maxImages = 6 }: I
     const newUrls: string[] = [];
 
     try {
-      for (const file of filesToUpload) {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${userId}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      if (!adId) {
+        if (!onPendingFilesChange) {
+          throw new Error('Pending file handler is required for new ads.');
+        }
+        onPendingFilesChange([...stagedFiles, ...filesToUpload]);
+        toast({
+          title: 'Photos added',
+          description: `${filesToUpload.length} photo${filesToUpload.length > 1 ? 's' : ''} ready to upload.`,
+        });
+      } else {
+        for (const file of filesToUpload) {
+          const fileExt = file.name.split('.').pop() || 'jpg';
+          const fileName = `${userId}/${adId}/${crypto.randomUUID()}.${fileExt}`;
 
-        const { error: uploadError } = await supabase.storage
-          .from('ad-images')
-          .upload(fileName, file);
+          const { error: uploadError } = await supabase.storage
+            .from('ad-images')
+            .upload(fileName, file);
 
-        if (uploadError) throw uploadError;
+          if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('ad-images')
-          .getPublicUrl(fileName);
+          const { data: { publicUrl } } = supabase.storage
+            .from('ad-images')
+            .getPublicUrl(fileName);
 
-        newUrls.push(publicUrl);
+          newUrls.push(publicUrl);
+        }
+
+        onImagesChange([...images, ...newUrls]);
+        toast({
+          title: 'Photos uploaded',
+          description: `${newUrls.length} photo${newUrls.length > 1 ? 's' : ''} added successfully.`,
+        });
       }
-
-      onImagesChange([...images, ...newUrls]);
-      toast({
-        title: 'Photos uploaded',
-        description: `${newUrls.length} photo${newUrls.length > 1 ? 's' : ''} added successfully.`,
-      });
     } catch (error: any) {
       console.error('Upload error:', error);
       toast({
@@ -97,17 +129,25 @@ export function ImageUpload({ userId, images, onImagesChange, maxImages = 6 }: I
   };
 
   const removeImage = (index: number) => {
-    const newImages = images.filter((_, i) => i !== index);
-    onImagesChange(newImages);
+    if (index < images.length) {
+      const newImages = images.filter((_, i) => i !== index);
+      onImagesChange(newImages);
+      return;
+    }
+
+    if (!onPendingFilesChange) return;
+    const pendingIndex = index - images.length;
+    const newPending = stagedFiles.filter((_, i) => i !== pendingIndex);
+    onPendingFilesChange(newPending);
   };
 
   return (
     <div className="space-y-3">
       {/* Image preview grid */}
-      {images.length > 0 && (
+      {(images.length > 0 || pendingPreviewUrls.length > 0) && (
         <div className="grid grid-cols-3 gap-3">
-          {images.map((url, index) => (
-            <div key={url} className="relative aspect-square rounded-lg overflow-hidden bg-muted group">
+          {[...images, ...pendingPreviewUrls].map((url, index) => (
+            <div key={`${url}-${index}`} className="relative aspect-square rounded-lg overflow-hidden bg-muted group">
               <img
                 src={url}
                 alt={`Upload ${index + 1}`}
@@ -132,7 +172,7 @@ export function ImageUpload({ userId, images, onImagesChange, maxImages = 6 }: I
       )}
 
       {/* Upload button */}
-      {images.length < maxImages && (
+      {(images.length + stagedFiles.length) < maxImages && (
         <div>
           <input
             ref={fileInputRef}

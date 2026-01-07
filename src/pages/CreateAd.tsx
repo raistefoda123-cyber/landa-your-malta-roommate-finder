@@ -55,6 +55,7 @@ export default function CreateAd() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   
   const [formData, setFormData] = useState<Partial<AdFormData>>({
     title: '',
@@ -134,6 +135,26 @@ export default function CreateAd() {
 
       if (adError) throw adError;
 
+      let uploadedUrls: string[] = [];
+      if (pendingFiles.length > 0) {
+        for (const file of pendingFiles) {
+          const fileExt = file.name.split('.').pop() || 'jpg';
+          const fileName = `${user!.id}/${ad.id}/${crypto.randomUUID()}.${fileExt}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('ad-images')
+            .upload(fileName, file);
+
+          if (uploadError) throw uploadError;
+
+          const { data: { publicUrl } } = supabase.storage
+            .from('ad-images')
+            .getPublicUrl(fileName);
+
+          uploadedUrls.push(publicUrl);
+        }
+      }
+
       // Add languages
       if (result.data.language_ids.length > 0) {
         const { error: langError } = await supabase
@@ -149,11 +170,12 @@ export default function CreateAd() {
       }
 
       // Add images
-      if (imageUrls.length > 0) {
+      const allUrls = [...imageUrls, ...uploadedUrls];
+      if (allUrls.length > 0) {
         const { error: imageError } = await supabase
           .from('ad_images')
           .insert(
-            imageUrls.map((url, index) => ({
+            allUrls.map((url, index) => ({
               ad_id: ad.id,
               url,
               is_primary: index === 0,
@@ -163,6 +185,7 @@ export default function CreateAd() {
         if (imageError) throw imageError;
       }
 
+      setPendingFiles([]);
       toast({
         title: 'Ad published!',
         description: 'Your ad is now live and will be visible for 15 days.',
@@ -247,8 +270,11 @@ export default function CreateAd() {
                   <Label>Photos (optional but recommended)</Label>
                   <ImageUpload
                     userId={user.id}
+                    adId={undefined}
                     images={imageUrls}
                     onImagesChange={setImageUrls}
+                    pendingFiles={pendingFiles}
+                    onPendingFilesChange={setPendingFiles}
                     maxImages={6}
                   />
                 </div>

@@ -33,8 +33,7 @@ export function useAds(options: UseAdsOptions = {}) {
         .from('ads')
         .select(`
           *,
-          location:malta_locations(*),
-          profile:profiles(*)
+          location:malta_locations(*)
         `)
         .order('is_featured', { ascending: false })
         .order('is_priority', { ascending: false })
@@ -86,6 +85,15 @@ export function useAds(options: UseAdsOptions = {}) {
       if (error) throw error;
 
       if (data) {
+        const userIds = [...new Set(data.map((ad) => ad.user_id))];
+        const { data: profileData } = userIds.length > 0
+          ? await supabase
+              .from('profiles_public')
+              .select('*')
+              .in('id', userIds)
+          : { data: [] };
+        const profileMap = new Map((profileData || []).map((profile) => [profile.id, profile]));
+
         // Fetch languages and images for each ad
         const adsWithDetails = await Promise.all(
           data.map(async (ad) => {
@@ -103,6 +111,7 @@ export function useAds(options: UseAdsOptions = {}) {
             
             return {
               ...ad,
+              profile: profileMap.get(ad.user_id),
               languages: langResult.data?.map(l => l.language).filter(Boolean) || [],
               images: imageResult.data || [],
             } as Ad;
@@ -147,8 +156,7 @@ export function useAd(adId: string | undefined) {
           .from('ads')
           .select(`
             *,
-            location:malta_locations(*),
-            profile:profiles(*)
+            location:malta_locations(*)
           `)
           .eq('id', adId)
           .maybeSingle();
@@ -156,6 +164,12 @@ export function useAd(adId: string | undefined) {
         if (error) throw error;
 
         if (data) {
+          const { data: profileData } = await supabase
+            .from('profiles_public')
+            .select('*')
+            .eq('id', data.user_id)
+            .maybeSingle();
+
           // Fetch languages
           const { data: langData } = await supabase
             .from('ad_languages')
@@ -171,6 +185,7 @@ export function useAd(adId: string | undefined) {
 
           setAd({
             ...data,
+            profile: profileData || undefined,
             languages: langData?.map(l => l.language).filter(Boolean) || [],
             images: imageData || [],
           } as Ad);

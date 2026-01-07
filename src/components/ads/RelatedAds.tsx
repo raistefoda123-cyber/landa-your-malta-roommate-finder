@@ -27,8 +27,7 @@ export function RelatedAds({ currentAd, limit = 4 }: RelatedAdsProps) {
           .from('ads')
           .select(`
             *,
-            location:malta_locations(*),
-            profile:profiles(*)
+            location:malta_locations(*)
           `)
           .eq('status', 'active')
           .eq('ad_type', currentAd.ad_type)
@@ -42,6 +41,15 @@ export function RelatedAds({ currentAd, limit = 4 }: RelatedAdsProps) {
         if (error) throw error;
 
         if (data && data.length > 0) {
+          const userIds = [...new Set(data.map((ad) => ad.user_id))];
+          const { data: profileData } = userIds.length > 0
+            ? await supabase
+                .from('profiles_public')
+                .select('*')
+                .in('id', userIds)
+            : { data: [] };
+          const profileMap = new Map((profileData || []).map((profile) => [profile.id, profile]));
+
           // Sort to prioritize same/nearby location
           const sorted = data.sort((a, b) => {
             // Same location gets priority
@@ -69,6 +77,7 @@ export function RelatedAds({ currentAd, limit = 4 }: RelatedAdsProps) {
               
               return {
                 ...ad,
+                profile: profileMap.get(ad.user_id),
                 images: imageData || [],
               } as Ad;
             })
