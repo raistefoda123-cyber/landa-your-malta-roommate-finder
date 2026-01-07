@@ -70,6 +70,12 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - **Backend**: Supabase (PostgreSQL, Auth, Edge Functions)
 - **Email**: Resend
 
+### Backend Ownership Assumptions
+
+- Supabase project, database schema, RLS, Storage, and Edge Functions are owned and managed directly.
+- No third-party platform dependencies; secrets and scheduled jobs live in Supabase.
+- Production changes are tracked via migrations and documented in this file.
+
 ---
 
 ## Getting Started
@@ -78,11 +84,11 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 
 - Node.js 18+
 - npm or bun
-- Supabase project with Lovable Cloud
+- Supabase project you own (no Lovable dependency)
 
 ### Environment Variables
 
-The following environment variables are automatically configured by Lovable Cloud:
+The following environment variables are managed by the project owner:
 
 - `VITE_SUPABASE_URL` - Supabase project URL
 - `VITE_SUPABASE_PUBLISHABLE_KEY` - Supabase anon key
@@ -91,6 +97,8 @@ The following environment variables are automatically configured by Lovable Clou
 ### Secrets (Configured in Supabase)
 
 - `RESEND_API_KEY` - Resend API key for sending emails
+- `SUPABASE_SERVICE_ROLE_KEY` - Service role key for server-side access in Edge Functions
+- `CRON_SECRET` - Shared secret for scheduled triggers calling `send-expiry-reminders`
 
 ---
 
@@ -111,6 +119,17 @@ User profile information, created automatically on signup.
 | whatsapp_number | text | WhatsApp contact (optional) |
 | created_at | timestamptz | Account creation date |
 | updated_at | timestamptz | Last profile update |
+
+#### `profiles_public` (view)
+Public-safe profile fields used for ad cards and public profile pages.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Profile id |
+| full_name | text | Display name |
+| bio | text | Public bio |
+| avatar_url | text | Avatar URL |
+| created_at | timestamptz | Account creation date |
 
 #### `ads`
 Flatmate/room listings.
@@ -214,16 +233,21 @@ Photo storage for ad listings.
 | Max file size | 5MB (enforced client-side) |
 | Allowed types | JPEG, PNG, WebP |
 | Max per ad | 6 images |
-| Folder structure | `{user_id}/{timestamp}-{random}.{ext}` |
+| Folder structure | `{user_id}/{ad_id}/{uuid}.{ext}` |
 
 ### Storage Policies
 
 | Policy | Command | Description |
 |--------|---------|-------------|
 | Anyone can view | SELECT | Public read access |
-| Users can upload | INSERT | Authenticated users can upload |
+| Users can upload | INSERT | Authenticated users can upload to their own ad-scoped folder |
 | Users can update own | UPDATE | Only own folder |
 | Users can delete own | DELETE | Only own folder |
+
+**Server-side checks**:
+- Path includes `{user_id}/{ad_id}/...` and ad ownership is verified.
+- MIME type is restricted to JPEG/PNG/WebP and size enforced via `storage.objects.metadata`.
+- Client still validates size/type for better UX.
 
 ---
 
@@ -234,10 +258,17 @@ Authentication is handled by Supabase Auth with email/password signup.
 ### Key Features
 
 - Email/password authentication
-- Auto-confirm enabled (no email verification for MVP)
+- Email verification required (production default)
 - Profile created automatically via database trigger
 - Default 'user' role assigned on signup
 - **Mandatory Terms & Privacy acceptance** at registration
+
+### Auth Hardening Checklist (Supabase)
+
+- Enable leaked password protection
+- Enforce email confirmation before login
+- Disable anonymous sign-ins
+- Set rate limits for sign-up/sign-in and password reset
 
 ### Auth Flow
 
@@ -314,11 +345,43 @@ Checks if user is currently suspended.
 | Archive Expired Ads | `0 * * * *` | `archive_expired_ads()` | Archives ads past expiry |
 | Send Expiry Reminders | `0 * * * *` | Edge function | Sends email reminders |
 
+**Scheduling notes**:
+- Jobs are configured in Supabase (Scheduled Triggers or `pg_cron`) and are not created by migrations.
+- The reminder job must call `send-expiry-reminders` with a valid JWT and the `X-CRON-SECRET` header.
+
+Example schedule (no secrets embedded):
+
+```sql
+SELECT cron.schedule(
+  'send-expiry-reminders',
+  '0 * * * *',
+  $$
+  SELECT net.http_post(
+    url := 'https://<project>.functions.supabase.co/send-expiry-reminders',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || '<JWT>',
+      'X-CRON-SECRET', '<CRON_SECRET>'
+    )
+  );
+  $$
+);
+```
+
 ### Email Reminders Schedule
 
 - **Day 12**: First reminder (3 days before expiry)
 - **Day 14**: Final reminder (1 day before expiry)
 - **Day 15**: Ad auto-archived
+
+### Manual vs Automated
+
+Automated:
+- `archive_expired_ads()` (hourly)
+- `send-expiry-reminders` (hourly)
+
+Manual (owner-run):
+- Create/update cron schedules during deployment
+- Rotate service keys and email sender configuration
 
 ---
 
@@ -330,7 +393,7 @@ Checks if user is currently suspended.
 Sends transactional email reminders for expiring ads.
 
 - **Method**: POST
-- **Auth**: Public (called by cron)
+- **Auth**: JWT verified and `X-CRON-SECRET` header required
 - **Provider**: Resend
 - **Logic**:
   1. Query ads needing reminders
@@ -346,10 +409,14 @@ Sends transactional email reminders for expiring ads.
 All tables have RLS enabled with appropriate policies:
 
 - **ads**: Anyone can view active ads; owners can CRUD their own
-- **profiles**: Anyone can view; users can update their own
+- **profiles**: Base table is owner-only; public profile data is exposed via a view
 - **messages**: Only sender/receiver can view/send
 - **conversations**: Only participants can view/modify
 - **user_roles**: Users can view own; admins can manage all
+  
+**PII separation**:
+- Public profile data is served from `profiles_public` (no email/WhatsApp).
+- Private profile fields are only accessible to the owner or admins.
 
 ### Input Validation
 
@@ -357,6 +424,12 @@ All tables have RLS enabled with appropriate policies:
 - Server-side validation via RLS policies
 - Content length limits on messages (2000 chars)
 - Profile bio limit (500 chars)
+
+### Ads Lifecycle Enforcement
+
+- `enforce_ads_lifecycle` trigger prevents client updates to `expires_at` and reminder flags.
+- Users may only set `status` to `archived`; admins/service role can update all fields.
+- `refresh_ad()` and cron jobs run with elevated privileges and are not blocked.
 
 ### Access Control
 
@@ -369,6 +442,20 @@ All tables have RLS enabled with appropriate policies:
 - WhatsApp numbers only shown if user opts in
 - Email addresses visible only in own profile
 - Messages only accessible to participants
+
+---
+
+## Admin Readiness
+
+Supported backend actions:
+- Review and update reports (`reports`)
+- Suspend users (`suspended_users`)
+- Archive/remove ads (admin update/delete on `ads`)
+- Manage roles (`user_roles`)
+
+Gaps before admin UI:
+- No audit log for admin actions
+- No admin-specific views or moderation queues
 
 ---
 
