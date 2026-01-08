@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,67 +33,112 @@ const allowedFields = new Set([
   "whatsapp_number",
 ]);
 
-const handler = async (req: Request): Promise<Response> => {
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function safeMsg(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return "Unexpected error";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const parts = token.split(".");
+  if (parts.length < 2) return null;
+  const payload = parts[1];
+  const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  try {
+    const json = atob(padded);
+    const data = JSON.parse(json);
+    return isRecord(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { status: 200, headers: corsHeaders });
   }
 
   if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: "Method not allowed" }),
-      { status: 405, headers: { "Content-Type": "application/json", ...corsHeaders } },
-    );
+    return json(405, { error: "Method not allowed" });
   }
 
   try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing Authorization header" }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
-    }
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) {
-      return new Response(
-        JSON.stringify({ error: "Server misconfiguration" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
+    if (!supabaseUrl) return json(500, { error: "Missing SUPABASE_URL" });
+
+    // 🔑 Use the publishable key sent by the client
+    const apiKey = req.headers.get("apikey") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const authHeader = req.headers.get("authorization") ?? "";
+    const hasBearer = authHeader.toLowerCase().startsWith("bearer ");
+    const token = hasBearer ? authHeader.slice(7).trim() : "";
+    const requestId = req.headers.get("x-request-id")
+      ?? req.headers.get("x-supabase-request-id")
+      ?? req.headers.get("cf-ray")
+      ?? "";
+    const jwtClaims = token ? decodeJwtPayload(token) : null;
+    const userId = jwtClaims && typeof jwtClaims.sub === "string" ? jwtClaims.sub : null;
+    const jwtRole = jwtClaims && typeof jwtClaims.role === "string" ? jwtClaims.role : null;
+
+    console.log(
+      JSON.stringify({
+        fn: "ads-update",
+        requestId,
+        hasApiKey: Boolean(apiKey),
+        apiKeyPrefix: apiKey ? apiKey.slice(0, 10) : null,
+        apiKeyLength: apiKey.length,
+        hasAuth: Boolean(authHeader),
+        hasBearer,
+        authHeaderLength: authHeader.length,
+        tokenLength: token.length,
+        jwtUserIdPresent: Boolean(userId),
+        jwtRole,
+      }),
+    );
+
+    if (!apiKey && !anonKey) return json(401, { error: "Missing apikey header" });
+    if (!token) return json(401, { error: "Missing Authorization header" });
+    if (!userId) return json(401, { error: "Unauthorized" });
+
+    // 👤 User-scoped client (RLS applies)
+    const supabaseKey = anonKey || apiKey;
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+
+    const body = (await req.json().catch(() => null)) as unknown;
+    if (!body || typeof body !== "object") {
+      return json(400, { error: "Invalid JSON body" });
     }
 
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !userData?.user) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
-    }
+    const { adId, patch } = body as { adId?: unknown; patch?: unknown };
 
-    const { adId, patch } = await req.json();
     if (!adId || typeof adId !== "string") {
-      return new Response(
-        JSON.stringify({ error: "adId is required" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
+      return json(400, { error: "adId is required" });
     }
 
-    if (!patch || typeof patch !== "object") {
-      return new Response(
-        JSON.stringify({ error: "patch payload is required" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
+    if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+      return json(400, { error: "patch payload is required" });
     }
 
     for (const key of Object.keys(patch)) {
       if (forbiddenFields.has(key)) {
-        return new Response(
-          JSON.stringify({ error: `Field '${key}' cannot be updated` }),
-          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-        );
+        return json(400, { error: `Field '${key}' cannot be updated` });
       }
     }
 
@@ -104,46 +148,36 @@ const handler = async (req: Request): Promise<Response> => {
       .eq("id", adId)
       .maybeSingle();
 
-    if (adError) {
-      console.error("Failed to fetch ad:", adError);
-      return new Response(
-        JSON.stringify({ error: "Failed to fetch ad" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
-    }
+    if (adError) return json(500, { error: "Failed to fetch ad" });
+    if (!ad) return json(404, { error: "Ad not found" });
 
-    if (!ad) {
-      return new Response(
-        JSON.stringify({ error: "Ad not found" }),
-        { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
-    }
+    const { data: isAdminData } = await supabase.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
 
-    const userId = userData.user.id;
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    const { data: isSuspended } = await supabase.rpc("is_user_suspended", { _user_id: userId });
+    const { data: isSuspendedData } = await supabase.rpc("is_user_suspended", {
+      _user_id: userId,
+    });
+
+    const isAdmin = Boolean(isAdminData);
+    const isSuspended = Boolean(isSuspendedData);
     const isOwner = ad.user_id === userId;
 
     if ((!isOwner || isSuspended) && !isAdmin) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
+      return json(403, { error: "Unauthorized" });
     }
 
     const updatePayload: Record<string, unknown> = {};
+    const patchObj = patch as Record<string, unknown>;
+
     for (const key of allowedFields) {
-      if (key in patch) {
-        updatePayload[key] = patch[key];
-      }
+      if (key in patchObj) updatePayload[key] = patchObj[key];
     }
 
-    if ("price_min" in patch) {
-      updatePayload.budget_min = patch.price_min;
-    }
-    if ("price_max" in patch) {
-      updatePayload.budget_max = patch.price_max;
-    }
+    // Backward compatibility
+    if ("price_min" in patchObj) updatePayload.budget_min = patchObj.price_min;
+    if ("price_max" in patchObj) updatePayload.budget_max = patchObj.price_max;
 
     if (Object.keys(updatePayload).length > 0) {
       const { error: updateError } = await supabase
@@ -151,105 +185,45 @@ const handler = async (req: Request): Promise<Response> => {
         .update(updatePayload)
         .eq("id", adId);
 
-      if (updateError) {
-        console.error("Failed to update ad:", updateError);
-        return new Response(
-          JSON.stringify({ error: updateError.message }),
-          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-        );
+      if (updateError) return json(400, { error: updateError.message });
+    }
+
+    // Languages
+    if (Array.isArray(patchObj.language_ids)) {
+      await supabase.from("ad_languages").delete().eq("ad_id", adId);
+
+      if (patchObj.language_ids.length > 0) {
+        const rows = patchObj.language_ids.map((language_id: unknown) => ({
+          ad_id: adId,
+          language_id,
+        }));
+        await supabase.from("ad_languages").insert(rows);
       }
     }
 
-    if (Array.isArray(patch.language_ids)) {
-      const { error: deleteLangError } = await supabase
-        .from("ad_languages")
-        .delete()
-        .eq("ad_id", adId);
-      if (deleteLangError) {
-        console.error("Failed to update languages:", deleteLangError);
-        return new Response(
-          JSON.stringify({ error: deleteLangError.message }),
-          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-        );
-      }
+    // Images
+    if (Array.isArray(patchObj.image_urls)) {
+      await supabase.from("ad_images").delete().eq("ad_id", adId);
 
-      if (patch.language_ids.length > 0) {
-        const { error: insertLangError } = await supabase
-          .from("ad_languages")
-          .insert(
-            patch.language_ids.map((language_id: string) => ({
-              ad_id: adId,
-              language_id,
-            })),
-          );
-        if (insertLangError) {
-          console.error("Failed to insert languages:", insertLangError);
-          return new Response(
-            JSON.stringify({ error: insertLangError.message }),
-            { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-          );
-        }
+      if (patchObj.image_urls.length > 0) {
+        const rows = patchObj.image_urls.map((url: unknown, index: number) => ({
+          ad_id: adId,
+          url,
+          is_primary: index === 0,
+        }));
+        await supabase.from("ad_images").insert(rows);
       }
     }
 
-    if (Array.isArray(patch.image_urls)) {
-      const { error: deleteImgError } = await supabase
-        .from("ad_images")
-        .delete()
-        .eq("ad_id", adId);
-      if (deleteImgError) {
-        console.error("Failed to update images:", deleteImgError);
-        return new Response(
-          JSON.stringify({ error: deleteImgError.message }),
-          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-        );
-      }
-
-      if (patch.image_urls.length > 0) {
-        const { error: insertImgError } = await supabase
-          .from("ad_images")
-          .insert(
-            patch.image_urls.map((url: string, index: number) => ({
-              ad_id: adId,
-              url,
-              is_primary: index === 0,
-            })),
-          );
-        if (insertImgError) {
-          console.error("Failed to insert images:", insertImgError);
-          return new Response(
-            JSON.stringify({ error: insertImgError.message }),
-            { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-          );
-        }
-      }
-    }
-
-    const { data: updatedAd, error: fetchError } = await supabase
+    const { data: updatedAd } = await supabase
       .from("ads")
       .select("*")
       .eq("id", adId)
       .maybeSingle();
 
-    if (fetchError) {
-      console.error("Failed to fetch updated ad:", fetchError);
-      return new Response(
-        JSON.stringify({ error: "Failed to fetch updated ad" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      );
-    }
-
-    return new Response(
-      JSON.stringify({ data: updatedAd }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
-    );
-  } catch (error: any) {
-    console.error("ads-update error:", error);
-    return new Response(
-      JSON.stringify({ error: error?.message || "Unexpected error" }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
-    );
+    return json(200, { data: updatedAd });
+  } catch (err: unknown) {
+    console.error("ads-update error:", err);
+    return json(500, { error: safeMsg(err) });
   }
-};
-
-serve(handler);
+});
