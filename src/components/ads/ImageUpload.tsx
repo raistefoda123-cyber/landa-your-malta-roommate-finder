@@ -31,18 +31,27 @@ export function ImageUpload({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const stagedFiles = pendingFiles ?? [];
-  const generateId = () =>
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const generateId = () => {
+    if (typeof crypto === 'undefined' || !('randomUUID' in crypto)) {
+      throw new Error('Secure upload IDs are not supported in this browser.');
+    }
+    return crypto.randomUUID();
+  };
+  const getUploadErrorMessage = (error: any) => {
+    return error?.message || 'Image upload failed.';
+  };
 
   useEffect(() => {
-    const urls = stagedFiles.map((file) => URL.createObjectURL(file));
+    if (!pendingFiles || pendingFiles.length === 0) {
+      setPendingPreviewUrls([]);
+      return;
+    }
+    const urls = pendingFiles.map((file) => URL.createObjectURL(file));
     setPendingPreviewUrls(urls);
     return () => {
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [stagedFiles]);
+  }, [pendingFiles]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -94,6 +103,9 @@ export function ImageUpload({
           description: `${filesToUpload.length} photo${filesToUpload.length > 1 ? 's' : ''} ready to upload.`,
         });
       } else {
+        if (!userId) {
+          return;
+        }
         for (const file of filesToUpload) {
           const fileExt = file.name.split('.').pop() || 'jpg';
           const fileName = `${userId}/${adId}/${generateId()}.${fileExt}`;
@@ -121,7 +133,7 @@ export function ImageUpload({
       console.error('Upload error:', error);
       toast({
         title: 'Upload failed',
-        description: error.message || 'Failed to upload images. Please try again.',
+        description: getUploadErrorMessage(error),
         variant: 'destructive',
       });
     } finally {
@@ -133,6 +145,9 @@ export function ImageUpload({
   };
 
   const removeImage = (index: number) => {
+    if (images.length === 0 && stagedFiles.length === 0) {
+      return;
+    }
     if (index < images.length) {
       const newImages = images.filter((_, i) => i !== index);
       onImagesChange(newImages);

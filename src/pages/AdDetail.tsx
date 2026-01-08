@@ -124,6 +124,9 @@ export default function AdDetail() {
 
   const daysLeft = getDaysLeft();
   const isExpired = ad.status === 'archived' || daysLeft === 0;
+  const whatsappNumber = ad.whatsapp_number ? ad.whatsapp_number.trim() : '';
+  const whatsappDigits = whatsappNumber.replace(/\D/g, '');
+  const showWhatsapp = ad.whatsapp_visible && whatsappDigits.length > 0;
 
   return (
     <Layout>
@@ -330,46 +333,49 @@ export default function AdDetail() {
                 </Link>
 
                 <div className="flex flex-col gap-2">
-                  {!isOwner && user && (
-                    <Link to={`/messages?userId=${ad.user_id}&adId=${ad.id}`}>
-                      <Button className="landa-btn-primary gap-2">
-                        <MessageSquare className="w-4 h-4" />
-                        Send Message
-                      </Button>
-                    </Link>
-                  )}
-                  {!isOwner && !user && (
-                    <Link to="/auth">
-                      <Button className="landa-btn-primary gap-2">
-                        <MessageSquare className="w-4 h-4" />
-                        Sign in to Message
-                      </Button>
-                    </Link>
-                  )}
-                  {ad.whatsapp_visible && ad.profile?.whatsapp_number && (
-                    <a
-                      href={`https://wa.me/${ad.profile.whatsapp_number.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Button variant="outline" className="gap-2 w-full">
-                        <ExternalLink className="w-4 h-4" />
-                        WhatsApp
-                      </Button>
-                    </a>
-                  )}
-                  {!isOwner && user && (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="gap-2 text-muted-foreground hover:text-foreground" 
-                      title="Report inappropriate content"
-                      onClick={() => setReportModalOpen(true)}
-                    >
-                      <Flag className="w-4 h-4" />
-                      <span className="hidden sm:inline">Report this listing</span>
-                      <span className="sm:hidden">Report</span>
-                    </Button>
+                  {!isOwner && (
+                    <>
+                      {user ? (
+                        <Link to={`/messages?userId=${ad.user_id}&adId=${ad.id}`}>
+                          <Button className="landa-btn-primary gap-2 w-full">
+                            <MessageSquare className="w-4 h-4" />
+                            Send Message
+                          </Button>
+                        </Link>
+                      ) : (
+                        <Link to="/auth">
+                          <Button className="landa-btn-primary gap-2 w-full">
+                            <MessageSquare className="w-4 h-4" />
+                            Log in to Message
+                          </Button>
+                        </Link>
+                      )}
+                      {showWhatsapp && (
+                        <a
+                          href={`https://wa.me/${whatsappDigits}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button variant="outline" className="gap-2 w-full">
+                            <ExternalLink className="w-4 h-4" />
+                            WhatsApp
+                          </Button>
+                        </a>
+                      )}
+                      {user && (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="gap-2 text-muted-foreground hover:text-foreground" 
+                          title="Report inappropriate content"
+                          onClick={() => setReportModalOpen(true)}
+                        >
+                          <Flag className="w-4 h-4" />
+                          <span className="hidden sm:inline">Report this listing</span>
+                          <span className="sm:hidden">Report</span>
+                        </Button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

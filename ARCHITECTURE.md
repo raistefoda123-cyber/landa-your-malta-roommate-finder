@@ -150,6 +150,7 @@ Flatmate/room listings.
 | is_priority | boolean | Priority listing flag |
 | status | enum | 'active', 'archived', 'removed' |
 | whatsapp_visible | boolean | Show WhatsApp on ad |
+| whatsapp_number | text | WhatsApp contact (ad-scoped, optional) |
 | expires_at | timestamptz | Auto-archive date (default: 15 days) |
 | refreshed_at | timestamptz | Last refresh date |
 | reminder_sent_3_days | boolean | 3-day reminder sent |
@@ -244,10 +245,14 @@ Photo storage for ad listings.
 | Users can update own | UPDATE | Only own folder |
 | Users can delete own | DELETE | Only own folder |
 
-**Server-side checks**:
-- Path includes `{user_id}/{ad_id}/...` and ad ownership is verified.
-- MIME type is restricted to JPEG/PNG/WebP and size enforced via `storage.objects.metadata`.
-- Client still validates size/type for better UX.
+  **Server-side checks**:
+  - Path includes `{user_id}/{ad_id}/{uuid}.{ext}` and `foldername(name)` has exactly 2 segments.
+  - Ad ownership is verified via `public.can_upload_ad_image(ad_id)`.
+  - No metadata checks; client validates size/type for better UX.
+
+  **Create flow**:
+  - Insert ad first, then upload images using `{user_id}/{ad_id}/{uuid}.{ext}`.
+  - Retries reuse the existing ad and replace image rows to avoid duplicates.
 
 ---
 
@@ -306,8 +311,14 @@ SELECT refresh_ad('ad-uuid-here');
 #### `archive_ad(_ad_id uuid)`
 Archives an ad manually.
 
-- **Access**: Owner only
+- **Access**: Owner only (blocked for suspended users)
 - **Sets**: status = 'archived'
+
+#### `delete_ad(_ad_id uuid)`
+Deletes an ad and its related rows.
+
+- **Access**: Owner only (blocked for suspended users)
+- **Notes**: Cascades to ad images/languages/reports via FK rules
 
 #### `archive_expired_ads()`
 Bulk archives all expired ads.
@@ -389,6 +400,24 @@ Manual (owner-run):
 
 ### Edge Functions
 
+Edge Functions used by the browser must return CORS headers on every response, including preflight OPTIONS.
+
+#### ads-update
+Updates ads via Edge Function to bypass ad blockers that block /rest/v1.
+
+- **Auth**: verify_jwt = true
+- **Ownership**: user must own the ad (or be admin) and not be suspended
+- **Allowed fields**: title, description, location_id, ad_type, budget_min, budget_max, bedrooms, bathrooms, whatsapp_visible, whatsapp_number
+- **Extra payloads**: language_ids (replaces ad_languages), image_urls (replaces ad_images)
+- **Blocked**: expires_at, reminder flags, status, user_id, id, feature flags
+
+#### ads-delete
+Deletes ads via Edge Function to bypass /rest/v1 blocking.
+
+- **Auth**: verify_jwt = true
+- **Ownership**: user must own the ad (or be admin) and not be suspended
+- **Deletes**: ads row (cascades), best-effort storage cleanup for ad-images
+
 #### `send-expiry-reminders`
 Sends transactional email reminders for expiring ads.
 
@@ -406,9 +435,12 @@ Sends transactional email reminders for expiring ads.
 
 ### Row Level Security (RLS)
 
+Function logs live in Supabase Dashboard ? Logs ? Functions. REST/RPC calls appear under Database logs. Client-side fetch failures are logged in the browser console via functionsClient.
+
+
 All tables have RLS enabled with appropriate policies:
 
-- **ads**: Anyone can view active ads; owners can CRUD their own
+- **ads**: Anyone can view active ads; owners can CRUD their own; suspended users cannot create/update/delete
 - **profiles**: Base table is owner-only; public profile data is exposed via a view
 - **messages**: Only sender/receiver can view/send
 - **conversations**: Only participants can view/modify
@@ -428,7 +460,7 @@ All tables have RLS enabled with appropriate policies:
 ### Ads Lifecycle Enforcement
 
 - `enforce_ads_lifecycle` trigger prevents client updates to `expires_at` and reminder flags.
-- Users may only set `status` to `archived`; admins/service role can update all fields.
+- Users may only set `status` to `archived` on their own ads; admins/service role can update all fields.
 - `refresh_ad()` and cron jobs run with elevated privileges and are not blocked.
 
 ### Access Control
@@ -439,7 +471,7 @@ All tables have RLS enabled with appropriate policies:
 
 ### Data Protection
 
-- WhatsApp numbers only shown if user opts in
+- WhatsApp numbers only stored/shown on ads when the owner opts in
 - Email addresses visible only in own profile
 - Messages only accessible to participants
 
@@ -527,8 +559,17 @@ Track significant architectural changes here:
 | 2026-01-06 | Bedrooms/bathrooms fields | Added optional bedroom/bathroom counts for room offerings |
 | 2026-01-06 | WhatsApp per-ad toggle | WhatsApp number input with profile pre-fill and per-ad visibility toggle |
 | 2026-01-06 | Related ads | Similar listings shown on ad detail page based on type, location, and price |
+| 2026-01-08 | Storage upload path fix | Ad images policy now enforces two path segments and definer ownership check |
+| 2026-01-08 | Ads owner permissions | Suspended users blocked from ad updates/deletes; WhatsApp stored per-ad |
 
 ---
+
+## Verification Checklist
+
+- Logged-in users always see Send Message on Ad Detail.
+- WhatsApp CTA shows only when enabled and a number exists.
+- Edit Ad saves without lifecycle field errors.
+- Delete removes ad + join rows; storage cleanup is attempted.
 
 ## Future Enhancements
 

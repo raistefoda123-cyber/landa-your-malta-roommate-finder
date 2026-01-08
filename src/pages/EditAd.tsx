@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Layout } from '@/components/layout/Layout';
 import { useAuth } from '@/hooks/useAuth';
 import { useAd, useLocationsAndLanguages } from '@/hooks/useAds';
-import { supabase } from '@/integrations/supabase/client';
+import { callFunction } from '@/lib/functionsClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,7 +72,7 @@ export default function EditAd() {
         bedrooms: ad.bedrooms,
         bathrooms: ad.bathrooms,
         whatsapp_visible: ad.whatsapp_visible,
-        whatsapp_number: profile?.whatsapp_number || '',
+        whatsapp_number: ad.whatsapp_number ?? profile?.whatsapp_number ?? '',
         language_ids: ad.languages?.map(l => l.id) || [],
       });
       setImageUrls(ad.images?.map(img => img.url) || []);
@@ -126,16 +126,10 @@ export default function EditAd() {
     setSubmitting(true);
     
     try {
-      // Update profile WhatsApp if visible and different
-      if (result.data.whatsapp_visible && result.data.whatsapp_number) {
-        const trimmedNumber = result.data.whatsapp_number.trim();
-        if (trimmedNumber !== profile?.whatsapp_number) {
-          await supabase
-            .from('profiles')
-            .update({ whatsapp_number: trimmedNumber })
-          .eq('id', user!.id);
-        }
-      }
+      const trimmedWhatsapp = result.data.whatsapp_visible
+        ? (result.data.whatsapp_number || '').trim()
+        : '';
+      const whatsappNumber = trimmedWhatsapp.length > 0 ? trimmedWhatsapp : null;
 
       const updatePayload = {
         title: result.data.title.trim(),
@@ -147,49 +141,25 @@ export default function EditAd() {
         bedrooms: result.data.bedrooms,
         bathrooms: result.data.bathrooms,
         whatsapp_visible: result.data.whatsapp_visible,
+        whatsapp_number: whatsappNumber,
       };
 
-      // Update the ad
-      const { error: adError } = await supabase
-        .from('ads')
-        .update(updatePayload)
-        .eq('id', id);
+      const { data, error } = await callFunction<{ data: any; error?: string }>('ads-update', {
+        adId: id,
+        patch: {
+          ...updatePayload,
+          language_ids: result.data.language_ids,
+          image_urls: imageUrls,
+        },
+      });
 
-      if (adError) throw new Error(`Update failed: ${adError.message}`);
-
-      // Update languages - delete existing and insert new
-      const { error: deleteLangError } = await supabase.from('ad_languages').delete().eq('ad_id', id);
-      if (deleteLangError) throw new Error(`Failed to update languages: ${deleteLangError.message}`);
-      
-      if (result.data.language_ids.length > 0) {
-        const { error: langError } = await supabase
-          .from('ad_languages')
-          .insert(
-            result.data.language_ids.map(langId => ({
-              ad_id: id!,
-              language_id: langId,
-            }))
-          );
-
-        if (langError) throw new Error(`Failed to update languages: ${langError.message}`);
+      if (error) {
+        console.error('[EditAd] ads-update error', error);
+        throw new Error(error);
       }
 
-      // Update images - delete existing and insert new
-      const { error: deleteImgError } = await supabase.from('ad_images').delete().eq('ad_id', id);
-      if (deleteImgError) throw new Error(`Failed to update images: ${deleteImgError.message}`);
-      
-      if (imageUrls.length > 0) {
-        const { error: imageError } = await supabase
-          .from('ad_images')
-          .insert(
-            imageUrls.map((url, index) => ({
-              ad_id: id!,
-              url,
-              is_primary: index === 0,
-            }))
-          );
-
-        if (imageError) throw new Error(`Failed to update images: ${imageError.message}`);
+      if (import.meta.env.DEV) {
+        console.log('[EditAd] ads-update response', data);
       }
 
       toast({

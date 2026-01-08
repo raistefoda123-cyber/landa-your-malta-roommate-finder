@@ -101,6 +101,7 @@ export type Database = {
           updated_at: string
           user_id: string
           whatsapp_visible: boolean
+          whatsapp_number: string | null
         }
         Insert: {
           ad_type: Database["public"]["Enums"]["ad_type"]
@@ -123,6 +124,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           whatsapp_visible?: boolean
+          whatsapp_number?: string | null
         }
         Update: {
           ad_type?: Database["public"]["Enums"]["ad_type"]
@@ -145,6 +147,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           whatsapp_visible?: boolean
+          whatsapp_number?: string | null
         }
         Relationships: [
           {
@@ -526,6 +529,7 @@ export type Database = {
     }
     Functions: {
       archive_ad: { Args: { _ad_id: string }; Returns: undefined }
+      delete_ad: { Args: { _ad_id: string }; Returns: undefined }
       archive_expired_ads: { Args: never; Returns: undefined }
       get_ads_needing_reminders: {
         Args: never

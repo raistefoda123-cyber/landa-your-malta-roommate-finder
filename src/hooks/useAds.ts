@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { callFunction } from '@/lib/functionsClient';
 import { Ad, Language, MaltaLocation } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -240,6 +242,7 @@ export function useAd(adId: string | undefined) {
 
 export function useAdMutations() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
   const refreshAd = async (adId: string) => {
@@ -289,8 +292,16 @@ export function useAdMutations() {
   const deleteAd = async (adId: string) => {
     setLoading(true);
     try {
-      const { error } = await supabase.from('ads').delete().eq('id', adId);
-      if (error) throw error;
+      if (!user) {
+        throw new Error('You must be logged in to delete an ad.');
+      }
+
+      const { error } = await callFunction<{ ok: boolean; error?: string }>('ads-delete', { adId });
+      if (error) {
+        console.error('[deleteAd] ads-delete error', error);
+        throw new Error(error);
+      }
+
       toast({
         title: 'Ad deleted',
         description: 'Your ad has been permanently deleted.',

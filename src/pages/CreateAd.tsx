@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Layout } from '@/components/layout/Layout';
@@ -56,6 +56,8 @@ export default function CreateAd() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [createdAdId, setCreatedAdId] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   
   const [formData, setFormData] = useState<Partial<AdFormData>>({
     title: '',
@@ -84,9 +86,22 @@ export default function CreateAd() {
     return null;
   }
 
+  const getUploadErrorMessage = (error: any) => {
+    return error?.message || 'Image upload failed.';
+  };
+
+  const generateUploadId = () => {
+    if (typeof crypto === 'undefined' || !('randomUUID' in crypto)) {
+      throw new Error('Secure upload IDs are not supported in this browser.');
+    }
+    return crypto.randomUUID();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     
     // Validate
     const result = adSchema.safeParse(formData);
@@ -98,73 +113,137 @@ export default function CreateAd() {
         }
       });
       setErrors(fieldErrors);
+      submittingRef.current = false;
       return;
     }
 
     setSubmitting(true);
     
     try {
-      // Update profile WhatsApp if visible and different
-      if (result.data.whatsapp_visible && result.data.whatsapp_number) {
-        const trimmedNumber = result.data.whatsapp_number.trim();
-        if (trimmedNumber !== profile?.whatsapp_number) {
-          await supabase
-            .from('profiles')
-            .update({ whatsapp_number: trimmedNumber })
-            .eq('id', user!.id);
+      const trimmedWhatsapp = result.data.whatsapp_visible
+        ? (result.data.whatsapp_number || '').trim()
+        : '';
+      const whatsappNumber = trimmedWhatsapp.length > 0 ? trimmedWhatsapp : null;
+
+      const adPayload = {
+        user_id: user!.id,
+        title: result.data.title.trim(),
+        description: result.data.description.trim(),
+        ad_type: result.data.ad_type as AdType,
+        location_id: result.data.location_id,
+        budget_min: result.data.budget_min,
+        budget_max: result.data.budget_max,
+        bedrooms: result.data.bedrooms,
+        bathrooms: result.data.bathrooms,
+        whatsapp_visible: result.data.whatsapp_visible,
+        whatsapp_number: whatsappNumber,
+      };
+
+      let adId = createdAdId;
+      if (adId) {
+        const { error: updateError } = await supabase
+          .from('ads')
+          .update(adPayload)
+          .eq('id', adId);
+
+        if (updateError) {
+          throw new Error(`Update failed: ${updateError.message}`);
+        }
+      } else {
+        const { data: ad, error: adError } = await supabase
+          .from('ads')
+          .insert(adPayload)
+          .select()
+          .single();
+
+        if (adError) throw adError;
+        adId = ad.id;
+        setCreatedAdId(adId);
+      }
+      if (!adId) {
+        throw new Error('Missing ad ID. Please try again.');
+      }
+
+      if (pendingFiles.length > 0) {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        const sessionUserId = sessionData?.session?.user?.id ?? null;
+
+        if (import.meta.env.DEV) {
+          console.log('[CreateAd] user.id', user?.id ?? null);
+          console.log('[CreateAd] ad.id', adId);
+          console.log('[CreateAd] session', Boolean(sessionData?.session), sessionUserId, sessionError || null);
+        }
+
+        if (sessionError) {
+          throw new Error(`Session error: ${sessionError.message}`);
+        }
+        if (!sessionData?.session) {
+          throw new Error('No active session. Please sign in again.');
+        }
+        if (sessionUserId !== user!.id) {
+          throw new Error('Session user mismatch. Please sign in again.');
+        }
+
+        const { data: adRow, error: adRowError } = await supabase
+          .from('ads')
+          .select('id,user_id')
+          .eq('id', adId)
+          .single();
+
+        if (import.meta.env.DEV) {
+          console.log('[CreateAd] ad readback', adRow || null, adRowError || null);
+        }
+
+        if (adRowError || !adRow) {
+          throw new Error('Ad not visible after creation. Please try again.');
+        }
+        if (adRow.user_id !== user!.id) {
+          throw new Error('Ad ownership mismatch. Please contact support.');
         }
       }
 
-      // Create the ad
-      const { data: ad, error: adError } = await supabase
-        .from('ads')
-        .insert({
-          user_id: user!.id,
-          title: result.data.title.trim(),
-          description: result.data.description.trim(),
-          ad_type: result.data.ad_type as AdType,
-          location_id: result.data.location_id,
-          budget_min: result.data.budget_min,
-          budget_max: result.data.budget_max,
-          bedrooms: result.data.bedrooms,
-          bathrooms: result.data.bathrooms,
-          whatsapp_visible: result.data.whatsapp_visible,
-        })
-        .select()
-        .single();
-
-      if (adError) throw adError;
-
       let uploadedUrls: string[] = [];
       if (pendingFiles.length > 0) {
-        for (const file of pendingFiles) {
-          const fileExt = file.name.split('.').pop() || 'jpg';
-          const uploadId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-          const fileName = `${user!.id}/${ad.id}/${uploadId}.${fileExt}`;
+        const uploadedFileNames: string[] = [];
+        try {
+          for (const file of pendingFiles) {
+            const fileExt = file.name.split('.').pop() || 'jpg';
+            const fileName = `${user!.id}/${adId}/${generateUploadId()}.${fileExt}`;
 
-          const { error: uploadError } = await supabase.storage
-            .from('ad-images')
-            .upload(fileName, file);
+            const { error: uploadError } = await supabase.storage
+              .from('ad-images')
+              .upload(fileName, file);
 
-          if (uploadError) throw uploadError;
+            if (uploadError) throw uploadError;
+            uploadedFileNames.push(fileName);
 
-          const { data: { publicUrl } } = supabase.storage
-            .from('ad-images')
-            .getPublicUrl(fileName);
+            const { data: { publicUrl } } = supabase.storage
+              .from('ad-images')
+              .getPublicUrl(fileName);
 
-          uploadedUrls.push(publicUrl);
+            uploadedUrls.push(publicUrl);
+          }
+        } catch (uploadError: any) {
+          if (uploadedFileNames.length > 0) {
+            await supabase.storage.from('ad-images').remove(uploadedFileNames);
+          }
+          throw new Error(getUploadErrorMessage(uploadError));
         }
       }
 
       // Add languages
+      const { error: deleteLangError } = await supabase
+        .from('ad_languages')
+        .delete()
+        .eq('ad_id', adId);
+      if (deleteLangError) throw deleteLangError;
+
       if (result.data.language_ids.length > 0) {
         const { error: langError } = await supabase
           .from('ad_languages')
           .insert(
             result.data.language_ids.map(langId => ({
-              ad_id: ad.id,
+              ad_id: adId,
               language_id: langId,
             }))
           );
@@ -174,12 +253,18 @@ export default function CreateAd() {
 
       // Add images
       const allUrls = [...imageUrls, ...uploadedUrls];
+      const { error: deleteImgError } = await supabase
+        .from('ad_images')
+        .delete()
+        .eq('ad_id', adId);
+      if (deleteImgError) throw deleteImgError;
+
       if (allUrls.length > 0) {
         const { error: imageError } = await supabase
           .from('ad_images')
           .insert(
             allUrls.map((url, index) => ({
-              ad_id: ad.id,
+              ad_id: adId,
               url,
               is_primary: index === 0,
             }))
@@ -194,7 +279,7 @@ export default function CreateAd() {
         description: 'Your ad is now live and will be visible for 15 days.',
       });
 
-      navigate(`/ads/${ad.id}`);
+      navigate(`/ads/${adId}`);
     } catch (error: any) {
       console.error('Error creating ad:', error);
       toast({
@@ -204,6 +289,7 @@ export default function CreateAd() {
       });
     } finally {
       setSubmitting(false);
+      submittingRef.current = false;
     }
   };
 

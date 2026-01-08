@@ -49,6 +49,7 @@ export interface Ad {
   is_priority: boolean;
   status: AdStatus;
   whatsapp_visible: boolean;
+  whatsapp_number: string | null;
   created_at: string;
   updated_at: string;
   expires_at: string;
