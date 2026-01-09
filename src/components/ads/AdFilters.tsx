@@ -41,6 +41,10 @@ export function AdFilters() {
     fetchLocations();
   }, []);
 
+  useEffect(() => {
+    setSearch(searchParams.get('search') || '');
+  }, [searchParams]);
+
   const updateFilter = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams);
     if (value && value !== 'all') {

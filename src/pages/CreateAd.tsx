@@ -90,6 +90,14 @@ export default function CreateAd() {
     return error?.message || 'Image upload failed.';
   };
 
+  const getFriendlyErrorMessage = (error: any) => {
+    const message = error?.message || '';
+    if (message.includes('Daily ad limit reached')) {
+      return 'Daily ad limit reached. Please try again tomorrow.';
+    }
+    return 'Something went wrong. Please try again.';
+  };
+
   const generateUploadId = () => {
     if (typeof crypto === 'undefined' || !('randomUUID' in crypto)) {
       throw new Error('Secure upload IDs are not supported in this browser.');
@@ -284,7 +292,7 @@ export default function CreateAd() {
       console.error('Error creating ad:', error);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to create ad. Please try again.',
+        description: getFriendlyErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 export function Footer() {
+  const feedbackUrl = import.meta.env.VITE_FEEDBACK_URL?.trim();
+
   return (
     <footer className="bg-secondary/50 border-t border-border">
       <div className="landa-container py-12">
@@ -78,11 +81,18 @@ export function Footer() {
 
         <div className="border-t border-border mt-8 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} Landa. All rights reserved.
+            Ac {new Date().getFullYear()} Landa. All rights reserved.
           </p>
-          <p className="text-sm text-muted-foreground">
-            Made with ❤️ for Malta
-          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            {feedbackUrl && (
+              <a href={feedbackUrl} target="_blank" rel="noreferrer" className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full sm:w-auto h-11">Feedback</Button>
+              </a>
+            )}
+            <p className="text-sm text-muted-foreground">
+              Made with care for Malta
+            </p>
+          </div>
         </div>
       </div>
     </footer>
