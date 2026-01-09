@@ -38,16 +38,21 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
 }
 
 Deno.serve(async (req: Request) => {
+  console.log("ads-delete reached", { method: req.method });
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsHeaders });
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    if (!supabaseUrl) return json(500, { error: "Missing SUPABASE_URL" });
+    const supabaseUrl =
+      Deno.env.get("PROJECT_SUPABASE_URL") ?? Deno.env.get("SUPABASE_URL");
+    if (!supabaseUrl) {
+      return json(500, { error: "Missing PROJECT_SUPABASE_URL or SUPABASE_URL" });
+    }
 
     // Use the publishable/anon key coming from the request itself
     const apiKey = req.headers.get("apikey") ?? "";
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const anonKey =
+      Deno.env.get("PROJECT_ANON_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const authHeader = req.headers.get("authorization") ?? "";
     const hasBearer = authHeader.toLowerCase().startsWith("bearer ");
     const token = hasBearer ? authHeader.slice(7).trim() : "";
@@ -55,9 +60,24 @@ Deno.serve(async (req: Request) => {
       ?? req.headers.get("x-supabase-request-id")
       ?? req.headers.get("cf-ray")
       ?? "";
-    const jwtClaims = token ? decodeJwtPayload(token) : null;
-    const userId = jwtClaims && typeof jwtClaims.sub === "string" ? jwtClaims.sub : null;
-    const jwtRole = jwtClaims && typeof jwtClaims.role === "string" ? jwtClaims.role : null;
+
+
+    if (!apiKey && !anonKey) return json(401, { error: "Missing apikey header" });
+    if (!token) return json(401, { error: "Missing Authorization header" });
+
+    const supabaseAuthKey = anonKey || apiKey;
+    const supabaseAuth = createClient(supabaseUrl, supabaseAuthKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false },
+    });
+
+    const { data: { user }, error: userError } = await supabaseAuth.auth.getUser();
+    if (userError || !user) {
+      return json(401, { error: "Invalid JWT", details: userError?.message });
+    }
+
+    const userId = user.id;
+    const jwtRole = user.role ?? null;
 
     console.log(
       JSON.stringify({
@@ -75,14 +95,10 @@ Deno.serve(async (req: Request) => {
       }),
     );
 
-    if (!apiKey && !anonKey) return json(401, { error: "Missing apikey header" });
-    if (!token) return json(401, { error: "Missing Authorization header" });
-    if (!userId) return json(401, { error: "Unauthorized" });
-
     // Create a USER-scoped client (RLS applies), forward the user's JWT
     const supabaseKey = anonKey || apiKey;
     const supabase = createClient(supabaseUrl, supabaseKey, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
+      global: { headers: { Authorization: authHeader } },
     });
 
     const body = (await req.json().catch(() => null)) as unknown;

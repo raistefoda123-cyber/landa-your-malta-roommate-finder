@@ -4,7 +4,7 @@ project_id = "ajmouhdnrfkkswoezlnu"
 verify_jwt = true
 
 [functions.ads-update]
-verify_jwt = true
+verify_jwt = false
 
 [functions.ads-delete]
-verify_jwt = true
+verify_jwt = false
