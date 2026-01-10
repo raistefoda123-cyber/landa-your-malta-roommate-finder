@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft } from 'lucide-react';
+import { Seo } from '@/components/Seo';
 
 export default function Terms() {
   const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
 
   return (
     <Layout>
+      <Seo
+        title="Terms of Service | Landa"
+        description="Read the terms for using Landa to find rooms and flatmates in Malta."
+      />
       <div className="landa-container py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8">
           <ArrowLeft className="w-4 h-4" />

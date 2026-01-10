@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Plus, Search } from 'lucide-react';
+import { Seo } from '@/components/Seo';
 
 export default function Ads() {
   const { ads, loading, loadMore, loadingMore, hasMore } = useAds({ pageSize: 12 });
@@ -15,6 +16,10 @@ export default function Ads() {
 
   return (
     <Layout>
+      <Seo
+        title="Listings | Landa"
+        description="Browse fresh rooms and flatmates in Malta. Filter by budget, location, and move-in needs."
+      />
       <div className="landa-section">
         <div className="landa-container">
           {/* Header */}

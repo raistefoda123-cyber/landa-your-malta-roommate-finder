@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft } from 'lucide-react';
+import { Seo } from '@/components/Seo';
 
 export default function Privacy() {
   const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
 
   return (
     <Layout>
+      <Seo
+        title="Privacy Policy | Landa"
+        description="Learn how Landa collects and uses data for rooms and flatmates in Malta."
+      />
       <div className="landa-container py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8">
           <ArrowLeft className="w-4 h-4" />

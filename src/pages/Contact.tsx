@@ -1,12 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft, Mail, MessageSquare, Shield, HelpCircle } from 'lucide-react';
+import { Seo } from '@/components/Seo';
 
 export default function Contact() {
   const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
 
   return (
     <Layout>
+      <Seo
+        title="Contact Us | Landa"
+        description="Get help with Landa. Use our contact form for questions, reports, or feedback."
+      />
       <div className="landa-container py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8">
           <ArrowLeft className="w-4 h-4" />

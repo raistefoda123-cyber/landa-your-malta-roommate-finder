@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ReportAdModal } from '@/components/ads/ReportAdModal';
 import { ImageCarousel } from '@/components/ads/ImageCarousel';
 import { RelatedAds } from '@/components/ads/RelatedAds';
+import { Seo } from '@/components/Seo';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,9 +84,15 @@ export default function AdDetail() {
     }
   };
 
+  const defaultDescription = 'Rooms and flatmates in Malta. Browse active listings on Landa.';
+
   if (loading) {
     return (
       <Layout>
+        <Seo
+          title="Listing | Landa"
+          description={defaultDescription}
+        />
         <div className="landa-section">
           <div className="landa-container max-w-4xl">
             <Skeleton className="h-8 w-32 mb-6" />
@@ -104,6 +111,10 @@ export default function AdDetail() {
   if (!ad) {
     return (
       <Layout>
+        <Seo
+          title="Listing unavailable | Landa"
+          description={defaultDescription}
+        />
         <div className="landa-section">
           <div className="landa-container max-w-4xl text-center py-16">
             <div className="landa-card p-8">
@@ -127,9 +138,27 @@ export default function AdDetail() {
   const whatsappNumber = ad.whatsapp_number ? ad.whatsapp_number.trim() : '';
   const whatsappDigits = whatsappNumber.replace(/\D/g, '');
   const showWhatsapp = ad.whatsapp_visible && whatsappDigits.length > 0;
+  const locationLabel = ad.location?.name
+    ? [ad.location.name, ad.location.region].filter(Boolean).join(', ')
+    : 'Malta';
+  const rawSnippet = (ad.description || '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const shortSnippet = rawSnippet.length > 140
+    ? `${rawSnippet.slice(0, 137)}...`
+    : rawSnippet;
+  const seoDescription = `${locationLabel} — ${shortSnippet || 'Room and flatmate listing on Landa.'}`;
+  const ogImage = ad.images && ad.images.length > 0 ? ad.images[0] : undefined;
 
   return (
     <Layout>
+      <Seo
+        title={`${ad.title} | Landa`}
+        description={seoDescription}
+        ogType="article"
+        ogImage={ogImage}
+      />
       <div className="landa-section">
         <div className="landa-container max-w-4xl">
           {/* Back button */}
