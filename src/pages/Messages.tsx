@@ -69,7 +69,7 @@ export default function Messages() {
           <h1 className="text-2xl font-bold">Messages</h1>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-200px)] min-h-[500px]">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100dvh-200px)] min-h-[420px]">
           {/* Conversations List */}
           <div className="landa-card p-4 lg:col-span-1 flex flex-col">
             <h2 className="font-semibold mb-4">Conversations</h2>

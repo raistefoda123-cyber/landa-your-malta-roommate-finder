@@ -109,7 +109,7 @@ export function ImageCarousel({
         <>
           <button
             onClick={scrollPrev}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white disabled:opacity-50"
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 shadow-md flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-white disabled:opacity-50"
             disabled={!canScrollPrev}
             aria-label="Previous image"
           >
@@ -117,7 +117,7 @@ export function ImageCarousel({
           </button>
           <button
             onClick={scrollNext}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white disabled:opacity-50"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 shadow-md flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-white disabled:opacity-50"
             disabled={!canScrollNext}
             aria-label="Next image"
           >
@@ -136,7 +136,7 @@ export function ImageCarousel({
               e.stopPropagation();
               emblaApi?.scrollTo(index);
             }}
-            className={`w-1.5 h-1.5 rounded-full transition-all ${
+            className={`w-2.5 h-2.5 md:w-1.5 md:h-1.5 rounded-full transition-all ${
               index === selectedIndex 
                 ? 'bg-white w-3' 
                 : 'bg-white/60 hover:bg-white/80'
