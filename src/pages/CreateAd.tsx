@@ -498,14 +498,19 @@ export default function CreateAd() {
               </div>
 
               {/* WhatsApp */}
-              <WhatsAppField
-                whatsappVisible={formData.whatsapp_visible || false}
-                whatsappNumber={formData.whatsapp_number || ''}
-                profileWhatsApp={profile?.whatsapp_number}
-                onVisibilityChange={(visible) => setFormData(prev => ({ ...prev, whatsapp_visible: visible }))}
-                onNumberChange={(number) => setFormData(prev => ({ ...prev, whatsapp_number: number }))}
-                error={errors.whatsapp_number}
-              />
+              <div className="space-y-2">
+                <WhatsAppField
+                  whatsappVisible={formData.whatsapp_visible || false}
+                  whatsappNumber={formData.whatsapp_number || ''}
+                  profileWhatsApp={profile?.whatsapp_number}
+                  onVisibilityChange={(visible) => setFormData(prev => ({ ...prev, whatsapp_visible: visible }))}
+                  onNumberChange={(number) => setFormData(prev => ({ ...prev, whatsapp_number: number }))}
+                  error={errors.whatsapp_number}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Note: These contact buttons show to other users only. You won't see them on your own listing.
+                </p>
+              </div>
 
               {/* Submit */}
               <Button

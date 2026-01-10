@@ -333,7 +333,23 @@ export default function AdDetail() {
                 </Link>
 
                 <div className="flex flex-col gap-2">
-                  {!isOwner && (
+                  {isOwner ? (
+                    <>
+                      <Button className="landa-btn-primary gap-2 w-full" disabled>
+                        <MessageSquare className="w-4 h-4" />
+                        Send Message
+                      </Button>
+                      {showWhatsapp && (
+                        <Button variant="outline" className="gap-2 w-full" disabled>
+                          <ExternalLink className="w-4 h-4" />
+                          WhatsApp
+                        </Button>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        Contact buttons are only shown to other users. You won't see them on your own listing.
+                      </p>
+                    </>
+                  ) : (
                     <>
                       {user ? (
                         <Link to={`/messages?userId=${ad.user_id}&adId=${ad.id}`}>
