@@ -31,6 +31,7 @@ export function useAds(options: UseAdsOptions = {}) {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
+  // Pagination is opt-in; when pageSize is set we use range() + loadMore().
   const pageSize = options.pageSize;
 
   const buildQuery = useCallback(() => {
@@ -211,6 +212,7 @@ export function useAds(options: UseAdsOptions = {}) {
   }, [buildQuery, enrichAds, hasMore, loading, loadingMore, page, pageSize, toast]);
 
   useEffect(() => {
+    // Reset pagination on filter/search changes by refetching page 1.
     fetchAds(true);
   }, [fetchAds]);
 

@@ -76,6 +76,14 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - No third-party platform dependencies; secrets and scheduled jobs live in Supabase.
 - Production changes are tracked via migrations and documented in this file.
 
+### Beta Behavior Notes
+
+- Listings use pagination with a "Load more" button and skeleton loaders.
+- Daily ad creation is limited to 3 ads per user per 24 hours (DB trigger enforced).
+- Public beta banner is dismissible via localStorage.
+- Feedback is collected via Google Form when `VITE_FEEDBACK_URL` is set.
+- Reports are moderated manually in Supabase (no admin UI in-app).
+
 ---
 
 ## Getting Started
@@ -92,12 +100,14 @@ The following environment variables are managed by the project owner:
 
 - `VITE_SUPABASE_URL` - Supabase project URL
 - `VITE_SUPABASE_PUBLISHABLE_KEY` - Supabase anon key
-- `VITE_SUPABASE_PROJECT_ID` - Supabase project ID
+- `VITE_FEEDBACK_URL` - Google Form URL for beta feedback (optional; hides buttons if unset)
 
 ### Secrets (Configured in Supabase)
 
+- `PROJECT_SUPABASE_URL` - Supabase project URL for Edge Functions
+- `PROJECT_ANON_KEY` - Supabase anon key for Edge Functions
+- `PROJECT_SERVICE_ROLE_KEY` - Service role key for server-side access in Edge Functions
 - `RESEND_API_KEY` - Resend API key for sending emails
-- `SUPABASE_SERVICE_ROLE_KEY` - Service role key for server-side access in Edge Functions
 - `CRON_SECRET` - Shared secret for scheduled triggers calling `send-expiry-reminders`
 
 ---
@@ -160,6 +170,9 @@ Flatmate/room listings.
 - bedrooms: 0-20 (nullable)
 - bathrooms: 0-10 (nullable)
 
+**Listing visibility**:
+- Public listings filter to `status = 'active'` (archived/removed are hidden).
+
 #### `messages`
 Direct messages between users.
 
@@ -194,7 +207,7 @@ Conversation metadata for messaging.
 ### Moderation Tables
 
 #### `reports`
-User reports for content moderation (routed to admin dashboard).
+User reports for manual moderation in Supabase (no in-app admin UI).
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -401,11 +414,12 @@ Manual (owner-run):
 ### Edge Functions
 
 Edge Functions used by the browser must return CORS headers on every response, including preflight OPTIONS.
+JWT verification is enabled globally in `supabase/config.toml`, with per-function overrides for ads-update and ads-delete.
 
 #### ads-update
 Updates ads via Edge Function to bypass ad blockers that block /rest/v1.
 
-- **Auth**: verify_jwt = true
+- **Auth**: verify_jwt = false (function validates via `auth.getUser()`)
 - **Ownership**: user must own the ad (or be admin) and not be suspended
 - **Allowed fields**: title, description, location_id, ad_type, budget_min, budget_max, bedrooms, bathrooms, whatsapp_visible, whatsapp_number
 - **Extra payloads**: language_ids (replaces ad_languages), image_urls (replaces ad_images)
@@ -414,7 +428,7 @@ Updates ads via Edge Function to bypass ad blockers that block /rest/v1.
 #### ads-delete
 Deletes ads via Edge Function to bypass /rest/v1 blocking.
 
-- **Auth**: verify_jwt = true
+- **Auth**: verify_jwt = false (function validates via `auth.getUser()`)
 - **Ownership**: user must own the ad (or be admin) and not be suspended
 - **Deletes**: ads row (cascades), best-effort storage cleanup for ad-images
 
@@ -554,7 +568,7 @@ Track significant architectural changes here:
 | 2026-01-04 | Cron jobs | Hourly archive_expired_ads and send-expiry-reminders |
 | 2026-01-04 | Realtime messaging | Enabled for messages and conversations tables |
 | 2026-01-04 | Mandatory Terms acceptance | Registration requires explicit consent to Terms & Privacy |
-| 2026-01-05 | Report listing system | Frontend modal writes to existing reports table, ready for admin dashboard |
+| 2026-01-05 | Report listing system | Frontend modal writes to existing reports table; moderation is manual in Supabase |
 | 2026-01-05 | Photo uploads | Storage bucket `ad-images`, up to 6 photos per ad with carousel display |
 | 2026-01-06 | Bedrooms/bathrooms fields | Added optional bedroom/bathroom counts for room offerings |
 | 2026-01-06 | WhatsApp per-ad toggle | WhatsApp number input with profile pre-fill and per-ad visibility toggle |
@@ -573,7 +587,7 @@ Track significant architectural changes here:
 
 ## Future Enhancements
 
-- [ ] Admin dashboard (reports already routed to database)
+- [ ] Admin dashboard (optional; reports already stored in database)
 - [ ] Profile photo uploads
 - [ ] Email notifications for messages
 - [ ] Push notifications

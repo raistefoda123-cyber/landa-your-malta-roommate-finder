@@ -4,7 +4,9 @@ project_id = "ajmouhdnrfkkswoezlnu"
 verify_jwt = true
 
 [functions.ads-update]
+# JWT verification is handled inside the function via auth.getUser().
 verify_jwt = false
 
 [functions.ads-delete]
+# JWT verification is handled inside the function via auth.getUser().
 verify_jwt = false

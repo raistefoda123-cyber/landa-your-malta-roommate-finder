@@ -92,6 +92,7 @@ export default function CreateAd() {
 
   const getFriendlyErrorMessage = (error: any) => {
     const message = error?.message || '';
+    // Surface the daily limit message from the DB trigger without exposing internals.
     if (message.includes('Daily ad limit reached')) {
       return 'Daily ad limit reached. Please try again tomorrow.';
     }

@@ -6,6 +6,7 @@ const STORAGE_KEY = 'landa-beta-banner-dismissed';
 
 export function BetaBanner() {
   const [visible, setVisible] = useState(false);
+  // Feedback link is optional and driven by VITE_FEEDBACK_URL.
   const feedbackUrl = import.meta.env.VITE_FEEDBACK_URL?.trim();
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export function BetaBanner() {
 
   const handleDismiss = () => {
     setVisible(false);
+    // Persist dismissal locally for this browser.
     try {
       localStorage.setItem(STORAGE_KEY, '1');
     } catch {
