@@ -84,6 +84,13 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - Feedback is collected via Google Form when `VITE_FEEDBACK_URL` is set.
 - Reports are moderated manually in Supabase (no admin UI in-app).
 
+### Messages (Chat) Architecture
+
+- The Footer is hidden on `/messages` routes to prevent overlap with the chat composer.
+- Messages uses a fixed-height shell with internal scrolling so the composer stays visible.
+- Sending is optimistic to keep UI responsive while the insert completes.
+- Realtime inserts are de-duplicated by id and reconcile pending optimistic messages.
+
 ---
 
 ## Getting Started

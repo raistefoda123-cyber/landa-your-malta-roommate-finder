@@ -143,7 +143,7 @@ export function useConversations() {
  * Includes real-time updates
  */
 export function useMessages(conversationId: string | undefined, otherUserId: string | undefined) {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<MessageWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -163,7 +163,7 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setMessages((data || []) as Message[]);
+      setMessages((data || []) as MessageWithStatus[]);
     } catch (error) {
       console.error('Error fetching messages:', error);
       toast({
@@ -219,7 +219,31 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
             (newMessage.sender_id === user.id && newMessage.receiver_id === otherUserId) ||
             (newMessage.sender_id === otherUserId && newMessage.receiver_id === user.id)
           ) {
-            setMessages((prev) => [...prev, newMessage]);
+            setMessages((prev) => {
+              if (prev.some((msg) => msg.id === newMessage.id)) {
+                return prev;
+              }
+
+              const tempIndex = prev.findIndex(
+                (msg) =>
+                  msg.status &&
+                  msg.sender_id === newMessage.sender_id &&
+                  msg.receiver_id === newMessage.receiver_id &&
+                  msg.content === newMessage.content &&
+                  msg.ad_id === newMessage.ad_id
+              );
+
+              const next = [...prev];
+              if (tempIndex >= 0) {
+                next[tempIndex] = newMessage;
+              } else {
+                next.push(newMessage);
+              }
+
+              return next.sort(
+                (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+              );
+            });
             markAsRead();
           }
         }
@@ -231,8 +255,12 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
     };
   }, [user, otherUserId, conversationId, markAsRead]);
 
-  return { messages, loading, refetch: fetchMessages };
+  return { messages, loading, refetch: fetchMessages, setMessages };
 }
+
+export type MessageWithStatus = Message & {
+  status?: 'sending' | 'error';
+};
 
 /**
  * Hook for sending messages and managing conversations
