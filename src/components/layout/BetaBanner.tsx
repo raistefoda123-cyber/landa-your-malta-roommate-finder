@@ -6,6 +6,7 @@ const STORAGE_KEY = 'landa-beta-banner-dismissed';
 
 export function BetaBanner() {
   const [visible, setVisible] = useState(false);
+  const feedbackUrl = import.meta.env.VITE_FEEDBACK_URL?.trim();
 
   useEffect(() => {
     try {
@@ -33,7 +34,20 @@ export function BetaBanner() {
     <div className="bg-accent/10 border-b border-border">
       <div className="landa-container py-2.5 flex items-center gap-3">
         <p className="text-sm text-foreground">
-          <span className="font-medium">Public Beta</span> - things may change. Feedback welcome.
+          <span className="font-medium">Public Beta</span> - things may change. Feedback welcome{' '}
+          {feedbackUrl ? (
+            <a
+              href={feedbackUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2"
+            >
+              here
+            </a>
+          ) : (
+            'here'
+          )}
+          .
         </p>
         <Button
           variant="ghost"

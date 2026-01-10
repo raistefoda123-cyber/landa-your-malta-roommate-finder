@@ -27,7 +27,10 @@ export function CTASection() {
                 </Button>
               </Link>
               <Link to="/ads">
-                <Button size="lg" variant="outline" className="border-white/30 text-primary-foreground hover:bg-white/10 px-8 gap-2">
+                <Button
+  size="lg"
+  variant="outline"
+  className="border-white/60 text-white bg-transparent hover:bg-white/10 px-8 gap-2">
                   Browse Listings
                   <ArrowRight className="w-5 h-5" />
                 </Button>
