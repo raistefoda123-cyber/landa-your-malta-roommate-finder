@@ -3,6 +3,8 @@ import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft, Mail, MessageSquare, Shield, HelpCircle } from 'lucide-react';
 
 export default function Contact() {
+  const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
+
   return (
     <Layout>
       <div className="landa-container py-12">
@@ -23,17 +25,21 @@ export default function Contact() {
                 <Mail className="w-6 h-6 text-primary" />
               </div>
               <div>
-                <h2 className="text-xl font-semibold">Email Us</h2>
-                <a 
-                  href="mailto:hello@landa.mt" 
-                  className="text-primary text-lg hover:underline"
-                >
-                  hello@landa.mt
-                </a>
+                <h2 className="text-xl font-semibold">Contact Us</h2>
+                {contactFormUrl && (
+                  <a
+                    href={contactFormUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary text-lg hover:underline"
+                  >
+                    Open contact form
+                  </a>
+                )}
               </div>
             </div>
             <p className="text-muted-foreground">
-              We typically respond within 24-48 hours on business days.
+              We usually respond within 24-48 hours.
             </p>
           </div>
 
@@ -56,7 +62,7 @@ export default function Contact() {
                 <div>
                   <h4 className="font-medium mb-1">Report an Ad or User</h4>
                   <p className="text-sm text-muted-foreground">
-                    You can report listings directly using the "Report" button, but feel free to email us with additional details.
+                    You can report listings directly using the "Report" button, but feel free to reach out via the contact form with additional details.
                   </p>
                 </div>
               </div>

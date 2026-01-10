@@ -3,6 +3,8 @@ import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft } from 'lucide-react';
 
 export default function Terms() {
+  const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
+
   return (
     <Layout>
       <div className="landa-container py-12">
@@ -140,8 +142,20 @@ export default function Terms() {
             <section>
               <h2 className="text-2xl font-semibold mb-4">Contact</h2>
               <p className="text-muted-foreground leading-relaxed">
-                Questions about these Terms? Contact us at:{' '}
-                <a href="mailto:hello@landa.mt" className="text-primary hover:underline">hello@landa.mt</a>
+                For questions or data requests, please contact us via our{' '}
+                {contactFormUrl ? (
+                  <a
+                    href={contactFormUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    contact form
+                  </a>
+                ) : (
+                  'contact form'
+                )}
+                .
               </p>
             </section>
           </div>

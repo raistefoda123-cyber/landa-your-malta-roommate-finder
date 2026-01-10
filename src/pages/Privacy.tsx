@@ -3,6 +3,8 @@ import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft } from 'lucide-react';
 
 export default function Privacy() {
+  const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
+
   return (
     <Layout>
       <div className="landa-container py-12">
@@ -100,15 +102,40 @@ export default function Privacy() {
                 <li><strong>Object</strong> — Object to certain processing of your data</li>
               </ul>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                To exercise these rights, contact us at the email below.
+                For questions or data requests, please contact us via our{' '}
+                {contactFormUrl ? (
+                  <a
+                    href={contactFormUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    contact form
+                  </a>
+                ) : (
+                  'contact form'
+                )}
+                .
               </p>
             </section>
 
             <section>
               <h2 className="text-2xl font-semibold mb-4">Contact</h2>
               <p className="text-muted-foreground leading-relaxed">
-                For privacy-related questions or to exercise your rights, contact us at:{' '}
-                <a href="mailto:hello@landa.mt" className="text-primary hover:underline">hello@landa.mt</a>
+                For questions or data requests, please contact us via our{' '}
+                {contactFormUrl ? (
+                  <a
+                    href={contactFormUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    contact form
+                  </a>
+                ) : (
+                  'contact form'
+                )}
+                .
               </p>
             </section>
           </div>

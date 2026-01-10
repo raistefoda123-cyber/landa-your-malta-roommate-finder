@@ -3,6 +3,8 @@ import { Layout } from '@/components/layout/Layout';
 import { ArrowLeft, Shield, Eye, AlertTriangle, MessageSquare, MapPin, Clock } from 'lucide-react';
 
 export default function Safety() {
+  const contactFormUrl = import.meta.env.VITE_CONTACT_FORM_URL?.trim();
+
   return (
     <Layout>
       <div className="landa-container py-12">
@@ -109,8 +111,20 @@ export default function Safety() {
             <section className="mt-8">
               <h3 className="text-xl font-semibold mb-4">Need Help?</h3>
               <p className="text-muted-foreground">
-                If you've experienced a scam or have safety concerns, contact us at{' '}
-                <a href="mailto:hello@landa.mt" className="text-primary hover:underline">hello@landa.mt</a>
+                If you've experienced a scam or have safety concerns, contact us via our{' '}
+                {contactFormUrl ? (
+                  <a
+                    href={contactFormUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    contact form
+                  </a>
+                ) : (
+                  'contact form'
+                )}
+                .
               </p>
             </section>
           </div>
