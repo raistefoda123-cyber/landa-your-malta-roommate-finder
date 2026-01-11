@@ -105,6 +105,7 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - Blog routes are pre-rendered with `vite-plugin-prerender` + `@prerenderer/renderer-jsdom` for full HTML, meta tags, and JSON-LD; marketplace pages stay SPA.
 - To add a post: create a markdown file in `content/blog`, add frontmatter (title, description, date, optional cover, optional locationSlug), write content, run `npm run build`, and deploy. The sitemap updates automatically.
 - Posts can include `locationSlug`, which powers CTA links to `/rooms/{locationSlug}` and `/flatmates/{locationSlug}`.
+- `/register` is a legacy alias that client-side redirects to `/signup`.
 
 ### How blog prerendering works in production
 

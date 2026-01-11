@@ -8,7 +8,7 @@ tags: ["flatmates", "malta", "renting", "guide"]
 
 If you want to share a place, the right flatmate can make all the difference. This guide covers how to **find a flatmate in Malta** with clear criteria, safer messaging, and a practical template you can use in your ad.
 
-You can start by browsing [flatmates in Malta](/flatmates) or, if you already have a room, post your listing and connect directly. When you are ready to reach out, create an account at [/register](/register).
+You can start by browsing [flatmates in Malta](/flatmates) or, if you already have a room, post your listing and connect directly. When you are ready to reach out, create an account at [/signup](/signup).
 
 ## What to include in a flatmate ad
 
@@ -105,4 +105,4 @@ If you decide not to move forward, let the other person know quickly. Clear and 
 
 - Browse [flatmates in Malta](/flatmates) to see who is looking now.
 - If you have a room, connect with people who match your lifestyle.
-- Create your account at [/register](/register) and start messaging.
+- Create your account at [/signup](/signup) and start messaging.

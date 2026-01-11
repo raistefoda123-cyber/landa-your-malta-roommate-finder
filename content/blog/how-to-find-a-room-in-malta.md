@@ -8,7 +8,7 @@ tags: ["malta", "renting", "rooms", "guide"]
 
 Finding a room in Malta can feel chaotic, especially if you are relocating or new to the local market. The good news is that the process is predictable when you break it down. This guide covers the full workflow for **how to find a room in Malta**, from planning your budget to signing a simple agreement.
 
-If you want to skip straight to listings, start with [rooms in Malta](/rooms). When you are ready to contact hosts, create an account at [/register](/register) so you can message directly.
+If you want to skip straight to listings, start with [rooms in Malta](/rooms). When you are ready to contact hosts, create an account at [/signup](/signup) so you can message directly.
 
 ## Step 1: Set a realistic budget
 
@@ -129,4 +129,4 @@ If you already have a room in mind, focus on [rooms in Malta](/rooms). If you wa
 
 - Browse current options at [rooms in Malta](/rooms).
 - If you are open to sharing, see [flatmates in Malta](/flatmates).
-- Create your account at [/register](/register) to start messaging.
+- Create your account at [/signup](/signup) to start messaging.

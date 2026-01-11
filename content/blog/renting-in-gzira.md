@@ -114,4 +114,4 @@ Bring a few basics so you can decide fast: your questions list, a phone for phot
 
 - Browse current listings in [rooms in Gzira](/rooms/gzira).
 - Connect with potential housemates in [flatmates in Gzira](/flatmates/gzira).
-- Create your account at [/register](/register) to start messaging.
+- Create your account at [/signup](/signup) to start messaging.

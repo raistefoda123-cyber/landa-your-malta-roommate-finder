@@ -131,4 +131,4 @@ This keeps you focused and reduces decision fatigue when you are viewing multipl
 
 - Browse current listings in [rooms in Sliema](/rooms/sliema).
 - If you want to share with someone, check [flatmates in Sliema](/flatmates/sliema).
-- Create your account at [/register](/register) and start messaging directly.
+- Create your account at [/signup](/signup) and start messaging directly.

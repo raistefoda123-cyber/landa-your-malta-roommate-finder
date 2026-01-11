@@ -42,6 +42,7 @@ export const routes: RouteObject[] = [
   { path: '/post-ad', element: <Navigate to="/ads/create" replace /> },
   { path: '/login', element: <Auth /> },
   { path: '/signup', element: <Auth /> },
+  { path: '/register', element: <Navigate to="/signup" replace /> },
   { path: '/ads/create', element: <CreateAd /> },
   { path: '/ads/:id', element: <AdDetail /> },
   { path: '/ads/:id/edit', element: <EditAd /> },

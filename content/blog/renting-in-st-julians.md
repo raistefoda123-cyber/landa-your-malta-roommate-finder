@@ -105,4 +105,4 @@ If St Julians is too noisy or too expensive, nearby areas can offer similar acce
 
 - See live listings in [rooms in St Julians](/rooms/st-julians).
 - Meet potential housemates in [flatmates in St Julians](/flatmates/st-julians).
-- Create your account at [/register](/register) to start messaging directly.
+- Create your account at [/signup](/signup) to start messaging directly.
