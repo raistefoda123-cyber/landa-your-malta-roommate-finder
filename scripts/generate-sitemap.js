@@ -18,6 +18,7 @@ const staticRoutes = [
   '/privacy',
   '/safety',
   '/how-it-works',
+  '/blog',
 ];
 
 const locationSlugs = [
@@ -31,9 +32,23 @@ const locationSlugs = [
   'swieqi',
 ];
 
+const getBlogSlugs = () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const contentDir = path.join(__dirname, '..', 'content', 'blog');
+  if (!fs.existsSync(contentDir)) return [];
+  return fs
+    .readdirSync(contentDir)
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.replace(/\.md$/i, ''));
+};
+
+const blogRoutes = getBlogSlugs().map((slug) => `/blog/${slug}`);
+
 const urls = [
   ...staticRoutes,
   ...locationSlugs.flatMap((slug) => [`/rooms/${slug}`, `/flatmates/${slug}`]),
+  ...blogRoutes,
 ];
 
 const now = new Date().toISOString();

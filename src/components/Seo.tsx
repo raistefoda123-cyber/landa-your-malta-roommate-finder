@@ -14,6 +14,13 @@ interface SeoProps {
   jsonLd?: Record<string, unknown> | null;
 }
 
+export const getSiteUrl = () => {
+  const siteUrl = import.meta.env.VITE_SITE_URL?.trim();
+  if (siteUrl) return siteUrl;
+  if (typeof window !== 'undefined') return window.location.origin;
+  return 'https://landamalta.com';
+};
+
 const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
   const selector = `meta[${attr}="${key}"]`;
   let el = document.querySelector(selector) as HTMLMetaElement | null;
@@ -73,8 +80,7 @@ export function Seo({
     if (typeof document === 'undefined') return;
     document.title = title;
 
-    const siteUrl = import.meta.env.VITE_SITE_URL?.trim();
-    const origin = siteUrl || window.location.origin;
+    const origin = getSiteUrl();
     const url = ogUrl || `${origin}${location.pathname}${location.search}`;
     const image = ogImage || `${origin}/og.png`;
     const resolvedOgTitle = ogTitle || title;
