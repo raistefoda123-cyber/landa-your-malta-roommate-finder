@@ -102,9 +102,15 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - Blog posts live in `content/blog/*.md`; each file becomes `/blog/{slug}` where the filename is the slug.
 - Blog uses a lightweight browser-safe frontmatter parser (no `gray-matter`).
 - Supported frontmatter fields: `title`, `description`, `date`, `cover`, `tags`, `locationSlug`.
-- `/blog` and `/blog/:slug` are pre-rendered at build time for full HTML, meta tags, and JSON-LD; marketplace pages stay SPA.
+- Blog routes are pre-rendered with `vite-plugin-prerender` + `@prerenderer/renderer-jsdom` for full HTML, meta tags, and JSON-LD; marketplace pages stay SPA.
 - To add a post: create a markdown file in `content/blog`, add frontmatter (title, description, date, optional cover, optional locationSlug), write content, run `npm run build`, and deploy. The sitemap updates automatically.
 - Posts can include `locationSlug`, which powers CTA links to `/rooms/{locationSlug}` and `/flatmates/{locationSlug}`.
+
+### How blog prerendering works in production
+
+- `vite-plugin-prerender` builds static HTML for `/blog` and `/blog/:slug` only.
+- Blog slugs come from the filenames in `content/blog/*.md` via `getAllPosts()`.
+- Build runs via `npm run build` (Vite) and outputs to `dist/`.
 
 ---
 
