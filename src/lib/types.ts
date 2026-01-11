@@ -81,6 +81,19 @@ export interface Message {
   receiver?: PublicProfile;
 }
 
+export interface MessageAttachment {
+  id: string;
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  path: string;
+  mime_type: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+  created_at: string;
+}
+
 export interface Conversation {
   id: string;
   participant_1: string;

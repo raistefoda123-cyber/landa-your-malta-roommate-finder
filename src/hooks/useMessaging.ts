@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Message, Conversation, PublicProfile } from '@/lib/types';
+import { Message, Conversation, PublicProfile, MessageAttachment } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -144,6 +144,7 @@ export function useConversations() {
  */
 export function useMessages(conversationId: string | undefined, otherUserId: string | undefined) {
   const [messages, setMessages] = useState<MessageWithStatus[]>([]);
+  const [attachmentsByMessage, setAttachmentsByMessage] = useState<Record<string, MessageAttachmentWithUrl[]>>({});
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -151,6 +152,7 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
   const fetchMessages = useCallback(async () => {
     if (!user || !otherUserId) {
       setMessages([]);
+      setAttachmentsByMessage({});
       setLoading(false);
       return;
     }
@@ -176,6 +178,63 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
     }
   }, [user, otherUserId, toast]);
 
+  const createSignedUrl = useCallback(async (path: string) => {
+    const { data, error } = await supabase
+      .storage
+      .from('message_attachments')
+      .createSignedUrl(path, 60 * 60);
+    if (error) {
+      throw error;
+    }
+    return data?.signedUrl || '';
+  }, []);
+
+  const fetchAttachments = useCallback(async () => {
+    if (!user || !conversationId) {
+      setAttachmentsByMessage({});
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('message_attachments')
+        .select('*')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+
+      const attachments = await Promise.all(
+        (data || []).map(async (attachment) => {
+          try {
+            const url = await createSignedUrl(attachment.path);
+            return { ...attachment, url } as MessageAttachmentWithUrl;
+          } catch (err) {
+            console.warn('Failed to sign attachment', err);
+            return null;
+          }
+        })
+      );
+
+      const grouped: Record<string, MessageAttachmentWithUrl[]> = {};
+      attachments.filter(Boolean).forEach((attachment) => {
+        const item = attachment as MessageAttachmentWithUrl;
+        if (!item.url) return;
+        const key = item.message_id;
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(item);
+      });
+      setAttachmentsByMessage(grouped);
+    } catch (error) {
+      console.error('Error fetching attachments:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load attachments.',
+        variant: 'destructive',
+      });
+    }
+  }, [user, conversationId, toast, createSignedUrl]);
+
   // Mark messages as read when viewing conversation
   const markAsRead = useCallback(async () => {
     if (!user || !otherUserId) return;
@@ -191,6 +250,10 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
   useEffect(() => {
     fetchMessages();
   }, [fetchMessages]);
+
+  useEffect(() => {
+    fetchAttachments();
+  }, [fetchAttachments]);
 
   // Mark as read when messages load
   useEffect(() => {
@@ -255,11 +318,67 @@ export function useMessages(conversationId: string | undefined, otherUserId: str
     };
   }, [user, otherUserId, conversationId, markAsRead]);
 
-  return { messages, loading, refetch: fetchMessages, setMessages };
+  useEffect(() => {
+    if (!user || !conversationId) return;
+
+    const channel = supabase
+      .channel(`message-attachments-${conversationId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'message_attachments',
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => {
+          const attachment = payload.new as MessageAttachment;
+          void (async () => {
+            try {
+              const url = await createSignedUrl(attachment.path);
+              setAttachmentsByMessage((prev) => {
+                const existing = prev[attachment.message_id] || [];
+                if (existing.some((item) => item.id === attachment.id)) {
+                  return prev;
+                }
+                return {
+                  ...prev,
+                  [attachment.message_id]: [...existing, { ...attachment, url }],
+                };
+              });
+            } catch (error) {
+              console.warn('Failed to sign attachment from realtime', error);
+            }
+          })();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, conversationId, createSignedUrl]);
+
+  return { messages, loading, refetch: fetchMessages, setMessages, attachmentsByMessage, setAttachmentsByMessage };
 }
 
 export type MessageWithStatus = Message & {
   status?: 'sending' | 'error';
+};
+
+export type MessageAttachmentWithUrl = {
+  id: string;
+  message_id: string;
+  url: string;
+  path?: string;
+  mime_type?: string;
+  size?: number;
+  width?: number | null;
+  height?: number | null;
+  created_at?: string;
+  conversation_id?: string;
+  owner_id?: string;
+  isLocal?: boolean;
 };
 
 /**

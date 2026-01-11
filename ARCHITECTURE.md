@@ -90,6 +90,12 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - Messages uses a fixed-height shell with internal scrolling so the composer stays visible.
 - Sending is optimistic to keep UI responsive while the insert completes.
 - Realtime inserts are de-duplicated by id and reconcile pending optimistic messages.
+- Photo messaging stores metadata in `message_attachments` and files in the private `message_attachments` bucket.
+- Files are stored at `conversations/{conversationId}/{messageId}/{uuid}.{ext}` and accessed via signed URLs.
+- RLS allows only conversation participants to select/insert attachment records; storage policies restrict file access to participants and owners.
+- Update limits in `src/pages/Messages.tsx` (types, max 5 files, 5MB each) if requirements change.
+- Flow: create message -> upload images -> insert attachment rows -> fetch signed URLs for display.
+- Local test checklist: send image-only, send text+image, confirm recipient sees images, verify non-participants cannot query attachments.
 
 ### SEO Listing Routes
 

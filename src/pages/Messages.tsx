@@ -1,16 +1,22 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useConversations, useMessages, useMessageActions, MessageWithStatus } from '@/hooks/useMessaging';
+import { useConversations, useMessages, useMessageActions, MessageWithStatus, MessageAttachmentWithUrl } from '@/hooks/useMessaging';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MessageCircle, Send, ArrowLeft } from 'lucide-react';
+import { MessageCircle, Send, ArrowLeft, ImagePlus, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+
+type PendingAttachment = {
+  id: string;
+  file: File;
+  previewUrl: string;
+};
 
 export default function Messages() {
   const { conversationId } = useParams();
@@ -22,13 +28,20 @@ export default function Messages() {
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
   const [newMessage, setNewMessage] = useState('');
+  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+  const [pendingUploads, setPendingUploads] = useState<Record<string, PendingAttachment[]>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  const maxAttachmentCount = 5;
+  const maxAttachmentSize = 5 * 1024 * 1024;
 
   // Get selected conversation's other user
   const selectedConversation = conversations.find(c => c.id === conversationId);
   const otherUserId = selectedConversation?.other_user?.id || searchParams.get('userId');
   
-  const { messages, loading: msgsLoading, setMessages } = useMessages(
+  const { messages, loading: msgsLoading, setMessages, attachmentsByMessage, setAttachmentsByMessage } = useMessages(
     conversationId,
     otherUserId || undefined
   );
@@ -39,6 +52,15 @@ export default function Messages() {
       navigate('/login');
     }
   }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    return () => {
+      pendingAttachments.forEach((attachment) => URL.revokeObjectURL(attachment.previewUrl));
+      Object.values(pendingUploads)
+        .flat()
+        .forEach((attachment) => URL.revokeObjectURL(attachment.previewUrl));
+    };
+  }, [pendingAttachments, pendingUploads]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -51,16 +73,117 @@ export default function Messages() {
     );
   }, []);
 
+  const getFileExtension = (file: File) => {
+    const fromName = file.name.split('.').pop();
+    if (fromName) return fromName.toLowerCase();
+    if (file.type === 'image/jpeg') return 'jpg';
+    if (file.type === 'image/png') return 'png';
+    if (file.type === 'image/webp') return 'webp';
+    return 'jpg';
+  };
+
+  const getImageDimensions = (file: File) =>
+    new Promise<{ width: number | null; height: number | null }>((resolve) => {
+      const image = new Image();
+      const url = URL.createObjectURL(file);
+      image.onload = () => {
+        resolve({ width: image.width, height: image.height });
+        URL.revokeObjectURL(url);
+      };
+      image.onerror = () => {
+        resolve({ width: null, height: null });
+        URL.revokeObjectURL(url);
+      };
+      image.src = url;
+    });
+
+  const handleAttachFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+
+    if (files.length === 0) return;
+
+    const availableSlots = maxAttachmentCount - pendingAttachments.length;
+    if (availableSlots <= 0) {
+      toast({
+        title: 'Limit reached',
+        description: `You can attach up to ${maxAttachmentCount} photos.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const accepted: PendingAttachment[] = [];
+    files.slice(0, availableSlots).forEach((file) => {
+      if (!allowedImageTypes.has(file.type)) {
+        toast({
+          title: 'Unsupported file',
+          description: 'Only JPG, PNG, or WebP images are allowed.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      if (file.size > maxAttachmentSize) {
+        toast({
+          title: 'File too large',
+          description: 'Each image must be 5MB or less.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      accepted.push({
+        id: `pending-${Date.now()}-${file.name}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
+    });
+
+    if (accepted.length < files.length) {
+      if (files.length > availableSlots) {
+        toast({
+          title: 'Limit reached',
+          description: `Only ${availableSlots} more photo(s) allowed.`,
+        });
+      }
+    }
+
+    if (accepted.length > 0) {
+      setPendingAttachments((prev) => [...prev, ...accepted]);
+    }
+  };
+
+  const removePendingAttachment = (id: string) => {
+    setPendingAttachments((prev) => {
+      const next = prev.filter((attachment) => attachment.id !== id);
+      const removed = prev.find((attachment) => attachment.id === id);
+      if (removed) {
+        URL.revokeObjectURL(removed.previewUrl);
+      }
+      return next;
+    });
+  };
+
   const sendMessageOptimistic = useCallback(
-    async (content: string, tempId?: string) => {
+    async (content: string, attachments: PendingAttachment[] = [], tempId?: string) => {
       if (!user || !otherUserId) return;
       const trimmed = content.trim();
-      if (!trimmed) return;
+      if (!trimmed && attachments.length === 0) return;
+      if (trimmed.length > 2000) {
+        toast({
+          title: 'Message too long',
+          description: 'Messages are limited to 2000 characters.',
+          variant: 'destructive',
+        });
+        return;
+      }
 
       const adId = searchParams.get('adId') || selectedConversation?.ad_id || null;
       const optimisticId = tempId || `temp-${Date.now()}`;
+      const hasAttachments = attachments.length > 0;
 
-      // Optimistic send: render immediately, then reconcile with DB row.
+      // Optimistic send: render immediately, then reconcile with DB row + uploads.
       if (!tempId) {
         const optimisticMessage: MessageWithStatus = {
           id: optimisticId,
@@ -73,6 +196,18 @@ export default function Messages() {
           status: 'sending',
         };
         setMessages((prev) => sortMessages([...prev, optimisticMessage]));
+        if (hasAttachments) {
+          setPendingUploads((prev) => ({ ...prev, [optimisticId]: attachments }));
+          setAttachmentsByMessage((prev) => ({
+            ...prev,
+            [optimisticId]: attachments.map((attachment) => ({
+              id: attachment.id,
+              message_id: optimisticId,
+              url: attachment.previewUrl,
+              isLocal: true,
+            })),
+          }));
+        }
       } else {
         setMessages((prev) =>
           prev.map((msg) => (msg.id === optimisticId ? { ...msg, status: 'sending' } : msg))
@@ -108,9 +243,96 @@ export default function Messages() {
 
         setMessages((prev) => {
           const next = prev.filter((msg) => msg.id !== optimisticId && msg.id !== data.id);
-          next.push(data);
+          next.push(hasAttachments ? { ...data, status: 'sending' } : data);
           return sortMessages(next);
         });
+
+        if (hasAttachments) {
+          const uploadedAttachments: MessageAttachmentWithUrl[] = [];
+          const failedAttachments: string[] = [];
+
+          for (const attachment of attachments) {
+            try {
+              const ext = getFileExtension(attachment.file);
+              const path = `conversations/${conversationKey}/${data.id}/${crypto.randomUUID()}.${ext}`;
+              const dimensions = await getImageDimensions(attachment.file);
+              const uploadResult = await supabase.storage
+                .from('message_attachments')
+                .upload(path, attachment.file, { contentType: attachment.file.type });
+
+              if (uploadResult.error) {
+                failedAttachments.push(attachment.file.name);
+                continue;
+              }
+
+              const { data: attachmentRow, error: attachmentError } = await supabase
+                .from('message_attachments')
+                .insert({
+                  message_id: data.id,
+                  conversation_id: conversationKey,
+                  owner_id: user.id,
+                  path,
+                  mime_type: attachment.file.type,
+                  size: attachment.file.size,
+                  width: dimensions.width,
+                  height: dimensions.height,
+                })
+                .select('*')
+                .single();
+
+              if (attachmentError || !attachmentRow) {
+                failedAttachments.push(attachment.file.name);
+                continue;
+              }
+
+              const { data: signedUrl } = await supabase.storage
+                .from('message_attachments')
+                .createSignedUrl(path, 60 * 60);
+
+              if (signedUrl?.signedUrl) {
+                uploadedAttachments.push({
+                  ...attachmentRow,
+                  url: signedUrl.signedUrl,
+                });
+              }
+            } catch (uploadError) {
+              failedAttachments.push(attachment.file.name);
+            }
+          }
+
+          setAttachmentsByMessage((prev) => {
+            const next = { ...prev };
+            delete next[optimisticId];
+            const existing = next[data.id] || [];
+            const merged = [...existing, ...uploadedAttachments].filter(
+              (item, index, list) => list.findIndex((entry) => entry.id === item.id) === index
+            );
+            if (merged.length > 0) {
+              next[data.id] = merged;
+            }
+            return next;
+          });
+
+          setPendingUploads((prev) => {
+            const next = { ...prev };
+            delete next[optimisticId];
+            return next;
+          });
+
+          attachments.forEach((attachment) => URL.revokeObjectURL(attachment.previewUrl));
+
+          setMessages((prev) =>
+            prev.map((msg) => (msg.id === data.id ? { ...msg, status: undefined } : msg))
+          );
+
+          if (failedAttachments.length > 0) {
+            toast({
+              title: 'Upload failed',
+              description: `Failed to upload ${failedAttachments.length} photo(s).`,
+              variant: 'destructive',
+            });
+          }
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Failed to send message.';
         setMessages((prev) =>
@@ -125,16 +347,31 @@ export default function Messages() {
         setSending(false);
       }
     },
-    [user, otherUserId, searchParams, selectedConversation?.ad_id, getOrCreateConversation, setMessages, sortMessages, toast]
+    [
+      user,
+      otherUserId,
+      searchParams,
+      selectedConversation?.ad_id,
+      getOrCreateConversation,
+      setMessages,
+      sortMessages,
+      toast,
+      getFileExtension,
+      getImageDimensions,
+      setAttachmentsByMessage,
+    ]
   );
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otherUserId || !newMessage.trim()) return;
+    if (!otherUserId) return;
 
     const trimmed = newMessage.trim();
+    if (!trimmed && pendingAttachments.length === 0) return;
     setNewMessage('');
-    await sendMessageOptimistic(trimmed);
+    const attachmentsToSend = pendingAttachments;
+    setPendingAttachments([]);
+    await sendMessageOptimistic(trimmed, attachmentsToSend);
   };
 
   if (authLoading || !user) {
@@ -276,6 +513,8 @@ export default function Messages() {
                           {messages.map((msg) => {
                             const isOwn = msg.sender_id === user.id;
                             const isError = msg.status === 'error';
+                            const attachments = attachmentsByMessage[msg.id] || [];
+                            const gridClass = attachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
                             return (
                               <div
                                 key={msg.id}
@@ -288,32 +527,46 @@ export default function Messages() {
                                       : 'bg-muted rounded-bl-md'
                                   }`}
                                 >
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (isError) {
-                                        void sendMessageOptimistic(msg.content, msg.id);
-                                      }
-                                    }}
-                                    className="text-left w-full"
-                                    disabled={!isError}
-                                  >
-                                    <p className="break-words">{msg.content}</p>
-                                    <p className={`text-xs mt-1 ${isOwn ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
-                                      {msg.status === 'sending'
-                                        ? 'Sending...'
-                                        : msg.status === 'error'
-                                        ? 'Failed to send'
-                                        : formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
-                                    </p>
-                                  </button>
+                                  {attachments.length > 0 && (
+                                    <div className={`grid ${gridClass} gap-2 mb-2`}>
+                                      {attachments.map((attachment) => (
+                                        <a
+                                          key={attachment.id}
+                                          href={attachment.url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="block"
+                                        >
+                                          <img
+                                            src={attachment.url}
+                                            alt="Attachment"
+                                            className="w-full h-auto rounded-lg object-cover"
+                                          />
+                                        </a>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {msg.content && <p className="break-words">{msg.content}</p>}
+                                  <p className={`text-xs mt-1 ${isOwn ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                                    {msg.status === 'sending'
+                                      ? 'Sending...'
+                                      : msg.status === 'error'
+                                      ? 'Failed to send'
+                                      : formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
+                                  </p>
                                   {isError && (
                                     <Button
                                       type="button"
                                       variant="ghost"
                                       size="sm"
                                       className="mt-2 px-0 text-primary-foreground/80 hover:text-primary-foreground"
-                                      onClick={() => void sendMessageOptimistic(msg.content, msg.id)}
+                                      onClick={() =>
+                                        void sendMessageOptimistic(
+                                          msg.content,
+                                          pendingUploads[msg.id] || [],
+                                          msg.id
+                                        )
+                                      }
                                     >
                                       Retry
                                     </Button>
@@ -329,26 +582,62 @@ export default function Messages() {
                   </div>
 
                   {/* Input */}
-                  <form
-                    onSubmit={handleSendMessage}
-                    className="flex gap-2 pt-4 border-t border-border mt-4 sticky bottom-0 bg-card pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
-                  >
-                    <Input
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Type your message..."
-                      className="flex-1"
-                      maxLength={2000}
-                      disabled={sending}
-                    />
-                    <Button 
-                      type="submit" 
-                      disabled={sending || !newMessage.trim()}
-                      className="landa-btn-primary"
-                    >
-                      <Send className="w-4 h-4" />
-                    </Button>
-                  </form>
+                  <div className="sticky bottom-0 bg-card pt-4 border-t border-border mt-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+                    {pendingAttachments.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pb-3">
+                        {pendingAttachments.map((attachment) => (
+                          <div key={attachment.id} className="relative">
+                            <img
+                              src={attachment.previewUrl}
+                              alt="Preview"
+                              className="h-16 w-16 rounded-md object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removePendingAttachment(attachment.id)}
+                              className="absolute -top-2 -right-2 bg-background text-foreground border border-border rounded-full p-1 shadow-sm"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <form onSubmit={handleSendMessage} className="flex gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={handleAttachFiles}
+                        className="hidden"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={sending || pendingAttachments.length >= maxAttachmentCount}
+                      >
+                        <ImagePlus className="w-4 h-4" />
+                      </Button>
+                      <Input
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        placeholder="Type your message..."
+                        className="flex-1"
+                        maxLength={2000}
+                        disabled={sending}
+                      />
+                      <Button
+                        type="submit"
+                        disabled={sending || (!newMessage.trim() && pendingAttachments.length === 0)}
+                        className="landa-btn-primary"
+                      >
+                        <Send className="w-4 h-4" />
+                      </Button>
+                    </form>
+                  </div>
                 </>
               )}
             </div>
