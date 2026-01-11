@@ -499,7 +499,7 @@ export default function Messages() {
                   )}
 
                   {/* Messages */}
-                  <div className="flex-1 min-h-0 overflow-y-auto">
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
                     <ScrollArea className="h-full pr-4">
                       {msgsLoading ? (
                         <div className="text-center text-muted-foreground py-8">Loading messages...</div>
@@ -509,38 +509,39 @@ export default function Messages() {
                           <p className="text-sm">Introduce yourself and mention what you're looking for. Be friendly!</p>
                         </div>
                       ) : (
-                        <div className="space-y-4">
+                        <div className="space-y-4 min-w-0">
                           {messages.map((msg) => {
                             const isOwn = msg.sender_id === user.id;
                             const isError = msg.status === 'error';
                             const attachments = attachmentsByMessage[msg.id] || [];
                             const gridClass = attachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
+                            const singleImage = attachments.length === 1;
                             return (
                               <div
                                 key={msg.id}
-                                className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
+                                className={`flex min-w-0 ${isOwn ? 'justify-end' : 'justify-start'}`}
                               >
                                 <div
-                                  className={`max-w-[70%] px-4 py-2 rounded-2xl ${
+                                  className={`max-w-[260px] sm:max-w-[340px] md:max-w-[420px] overflow-hidden rounded-xl px-4 py-2 ${
                                     isOwn
                                       ? 'bg-primary text-primary-foreground rounded-br-md'
                                       : 'bg-muted rounded-bl-md'
                                   }`}
                                 >
                                   {attachments.length > 0 && (
-                                    <div className={`grid ${gridClass} gap-2 mb-2`}>
+                                    <div className={`grid ${gridClass} gap-2 mb-2 w-full`}>
                                       {attachments.map((attachment) => (
                                         <a
                                           key={attachment.id}
                                           href={attachment.url}
                                           target="_blank"
                                           rel="noreferrer"
-                                          className="block"
+                                          className={`block overflow-hidden rounded-lg ${singleImage ? 'aspect-video' : 'aspect-square'}`}
                                         >
                                           <img
                                             src={attachment.url}
                                             alt="Attachment"
-                                            className="w-full h-auto rounded-lg object-cover"
+                                            className="block w-full h-full object-cover"
                                           />
                                         </a>
                                       ))}

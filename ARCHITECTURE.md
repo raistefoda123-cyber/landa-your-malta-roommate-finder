@@ -96,6 +96,7 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - Update limits in `src/pages/Messages.tsx` (types, max 5 files, 5MB each) if requirements change.
 - Flow: create message -> upload images -> insert attachment rows -> fetch signed URLs for display.
 - Local test checklist: send image-only, send text+image, confirm recipient sees images, verify non-participants cannot query attachments.
+- Message bubbles and attachment grids are width-constrained (`max-w-*`, `min-w-0`, `overflow-x-hidden`) to prevent image attachments from expanding the chat layout.
 
 ### SEO Listing Routes
 
