@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,10 +7,15 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { Seo } from '@/components/Seo';
 
 export default function Auth() {
   const [searchParams] = useSearchParams();
-  const [isSignUp, setIsSignUp] = useState(searchParams.get('mode') === 'signup');
+  const location = useLocation();
+  const isSignupRoute = location.pathname === '/signup';
+  const [isSignUp, setIsSignUp] = useState(
+    isSignupRoute || searchParams.get('mode') === 'signup'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -24,6 +29,14 @@ export default function Auth() {
   useEffect(() => {
     if (user) navigate('/');
   }, [user, navigate]);
+
+  useEffect(() => {
+    setIsSignUp(isSignupRoute || searchParams.get('mode') === 'signup');
+  }, [isSignupRoute, searchParams]);
+
+  const siteUrl = import.meta.env.VITE_SITE_URL?.trim();
+  const origin = siteUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://landamalta.com');
+  const canonicalUrl = isSignUp ? `${origin}/signup` : `${origin}/login`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +72,15 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen flex">
+      <Seo
+        title={isSignUp ? 'Sign Up | Landa' : 'Login | Landa'}
+        description={
+          isSignUp
+            ? 'Create a free Landa account to post ads and message flatmates in Malta.'
+            : 'Log in to your Landa account to message, post ads, and manage listings.'
+        }
+        canonicalUrl={canonicalUrl}
+      />
       {/* Left panel - Form */}
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
@@ -166,7 +188,7 @@ export default function Auth() {
             {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
               type="button"
-              onClick={() => setIsSignUp(!isSignUp)}
+              onClick={() => navigate(isSignUp ? '/login' : '/signup')}
               className="text-primary font-medium hover:underline"
             >
               {isSignUp ? 'Sign in' : 'Sign up'}

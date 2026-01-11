@@ -10,6 +10,8 @@ interface SeoProps {
   ogImage?: string;
   ogUrl?: string;
   twitterCard?: string;
+  canonicalUrl?: string;
+  jsonLd?: Record<string, unknown> | null;
 }
 
 const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
@@ -23,6 +25,36 @@ const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => 
   el.setAttribute('content', content);
 };
 
+const upsertLink = (rel: string, href: string) => {
+  const selector = `link[rel="${rel}"]`;
+  let el = document.querySelector(selector) as HTMLLinkElement | null;
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', rel);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+};
+
+const upsertJsonLd = (data: Record<string, unknown> | null) => {
+  const selector = 'script[data-seo="jsonld"]';
+  const existing = document.querySelector(selector) as HTMLScriptElement | null;
+  if (!data) {
+    if (existing) {
+      existing.remove();
+    }
+    return;
+  }
+
+  const el = existing || document.createElement('script');
+  el.setAttribute('type', 'application/ld+json');
+  el.setAttribute('data-seo', 'jsonld');
+  el.textContent = JSON.stringify(data);
+  if (!existing) {
+    document.head.appendChild(el);
+  }
+};
+
 export function Seo({
   title,
   description,
@@ -32,6 +64,8 @@ export function Seo({
   ogImage,
   ogUrl,
   twitterCard = 'summary_large_image',
+  canonicalUrl,
+  jsonLd = null,
 }: SeoProps) {
   const location = useLocation();
 
@@ -56,6 +90,15 @@ export function Seo({
     upsertMeta('name', 'twitter:title', resolvedOgTitle);
     upsertMeta('name', 'twitter:description', resolvedOgDescription);
     upsertMeta('name', 'twitter:image', image);
+    if (canonicalUrl) {
+      upsertLink('canonical', canonicalUrl);
+    } else {
+      const existing = document.querySelector('link[rel="canonical"]');
+      if (existing) {
+        existing.remove();
+      }
+    }
+    upsertJsonLd(jsonLd);
   }, [
     title,
     description,
@@ -65,6 +108,8 @@ export function Seo({
     ogImage,
     ogUrl,
     twitterCard,
+    canonicalUrl,
+    jsonLd,
     location.pathname,
     location.search,
   ]);

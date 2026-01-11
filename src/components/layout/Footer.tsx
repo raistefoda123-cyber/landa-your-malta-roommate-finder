@@ -27,12 +27,12 @@ export function Footer() {
             <h4 className="font-semibold mb-4">Find</h4>
             <ul className="space-y-2">
               <li>
-                <Link to="/ads?type=offering_room" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <Link to="/rooms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                   Available Rooms
                 </Link>
               </li>
               <li>
-                <Link to="/ads?type=looking_for_flatmate" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <Link to="/flatmates" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                   People Looking
                 </Link>
               </li>

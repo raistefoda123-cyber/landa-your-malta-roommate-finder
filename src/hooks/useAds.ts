@@ -11,6 +11,8 @@ interface UseAdsOptions {
   includeArchived?: boolean;
   limit?: number;
   pageSize?: number;
+  forcedType?: 'looking_for_flatmate' | 'offering_room' | null;
+  forcedLocationId?: string | null;
 }
 
 interface AdsFilters {
@@ -56,12 +58,12 @@ export function useAds(options: UseAdsOptions = {}) {
     }
 
     // Apply search params filters
-    const type = searchParams.get('type');
+    const type = options.forcedType || searchParams.get('type');
     if (type && type !== 'all' && (type === 'looking_for_flatmate' || type === 'offering_room')) {
       query = query.eq('ad_type', type);
     }
 
-    const location = searchParams.get('location');
+    const location = options.forcedLocationId || searchParams.get('location');
     if (location && location !== 'all') {
       query = query.eq('location_id', location);
     }
@@ -82,7 +84,7 @@ export function useAds(options: UseAdsOptions = {}) {
     }
 
     return query;
-  }, [options.userId, options.includeArchived, searchParams]);
+  }, [options.userId, options.includeArchived, options.forcedType, options.forcedLocationId, searchParams]);
 
   const enrichAds = useCallback(async (data: Ad[]) => {
     const userIds = [...new Set(data.map((ad) => ad.user_id))];

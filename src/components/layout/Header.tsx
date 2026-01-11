@@ -47,10 +47,10 @@ export function Header() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
-            <Link to="/ads?type=offering_room" className="text-muted-foreground hover:text-foreground transition-colors">
+            <Link to="/rooms" className="text-muted-foreground hover:text-foreground transition-colors">
               Find a Room
             </Link>
-            <Link to="/ads?type=looking_for_flatmate" className="text-muted-foreground hover:text-foreground transition-colors">
+            <Link to="/flatmates" className="text-muted-foreground hover:text-foreground transition-colors">
               Find Flatmates
             </Link>
           </div>
@@ -123,10 +123,10 @@ export function Header() {
               </>
             ) : (
               <>
-                <Link to="/auth">
+                <Link to="/login">
                   <Button variant="ghost">Sign in</Button>
                 </Link>
-                <Link to="/auth?mode=signup">
+                <Link to="/signup">
                   <Button className="landa-btn-primary">Get Started</Button>
                 </Link>
               </>
@@ -142,19 +142,19 @@ export function Header() {
           </button>
         </div>
 
-        {/* Mobile Navigation */}
-        {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-slideDown">
-            <div className="flex flex-col gap-4">
-              <Link 
-                to="/ads?type=offering_room" 
+          {/* Mobile Navigation */}
+          {mobileMenuOpen && (
+            <div className="md:hidden py-4 border-t border-border animate-slideDown">
+              <div className="flex flex-col gap-4">
+                <Link 
+                to="/rooms" 
                 className="text-muted-foreground hover:text-foreground transition-colors py-2"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Find a Room
               </Link>
               <Link 
-                to="/ads?type=looking_for_flatmate" 
+                to="/flatmates" 
                 className="text-muted-foreground hover:text-foreground transition-colors py-2"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -179,7 +179,7 @@ export function Header() {
                     Messages
                   </Link>
                   <Link 
-                    to={user ? `/profile/${user.id}` : '/auth'}
+                    to={user ? `/profile/${user.id}` : '/login'}
                     className="text-muted-foreground hover:text-foreground transition-colors py-2"
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -218,10 +218,10 @@ export function Header() {
                 </>
               ) : (
                 <div className="flex gap-4">
-                  <Link to="/auth" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/login" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="outline" className="w-full">Sign in</Button>
                   </Link>
-                  <Link to="/auth?mode=signup" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/signup" className="flex-1" onClick={() => setMobileMenuOpen(false)}>
                     <Button className="landa-btn-primary w-full">Get Started</Button>
                   </Link>
                 </div>

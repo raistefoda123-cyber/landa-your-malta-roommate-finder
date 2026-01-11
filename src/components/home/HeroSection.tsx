@@ -35,7 +35,7 @@ export function HeroSection() {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16 animate-slideUp" style={{ animationDelay: '0.2s' }}>
-            <Link to="/ads?type=offering_room">
+            <Link to="/rooms">
               <Button className="landa-btn-primary text-lg px-8 py-6 w-full sm:w-auto">
                 <Search className="w-5 h-5" />
                 Browse Rooms

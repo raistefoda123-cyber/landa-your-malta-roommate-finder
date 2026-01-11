@@ -82,7 +82,7 @@ export default function CreateAd() {
 
   // Redirect if not logged in
   if (!authLoading && !user) {
-    navigate('/auth', { state: { from: '/ads/create' } });
+    navigate('/login', { state: { from: '/ads/create' } });
     return null;
   }
 

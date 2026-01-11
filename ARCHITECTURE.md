@@ -91,6 +91,12 @@ A web application for finding flatmates and rooms in Malta. Built with React, Ty
 - Sending is optimistic to keep UI responsive while the insert completes.
 - Realtime inserts are de-duplicated by id and reconcile pending optimistic messages.
 
+### SEO Listing Routes
+
+- Clean listing routes (`/rooms`, `/flatmates`, and location slugs) map to the Ads page without query params.
+- `src/lib/locationRegistry.ts` defines the slug list and friendly names for SEO routes.
+- Ads page derives a location id from the registry + `malta_locations`; unknown slugs show a friendly fallback.
+
 ---
 
 ## Getting Started

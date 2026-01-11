@@ -20,13 +20,13 @@ export function CTASection() {
               It's free, simple, and takes under 2 minutes.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to="/auth?mode=signup">
+              <Link to="/signup">
                 <Button size="lg" className="bg-white text-primary hover:bg-white/90 gap-2 px-8">
                   <Users className="w-5 h-5" />
                   Create Free Account
                 </Button>
               </Link>
-              <Link to="/ads">
+              <Link to="/rooms">
                 <Button
   size="lg"
   variant="outline"

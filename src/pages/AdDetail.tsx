@@ -123,7 +123,7 @@ export default function AdDetail() {
                 The ad may have expired (after 15 days), been archived by the owner, 
                 or removed. Check out other listings instead.
               </p>
-              <Link to="/ads">
+              <Link to="/rooms">
                 <Button className="landa-btn-primary">Browse Active Listings</Button>
               </Link>
             </div>
@@ -133,6 +133,9 @@ export default function AdDetail() {
     );
   }
 
+  const backToListings = ad.ad_type === 'looking_for_flatmate'
+    ? '/flatmates'
+    : '/rooms';
   const daysLeft = getDaysLeft();
   const isExpired = ad.status === 'archived' || daysLeft === 0;
   const whatsappNumber = ad.whatsapp_number ? ad.whatsapp_number.trim() : '';
@@ -162,7 +165,7 @@ export default function AdDetail() {
       <div className="landa-section">
         <div className="landa-container max-w-4xl">
           {/* Back button */}
-          <Link to="/ads" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
+          <Link to={backToListings} className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Back to listings
           </Link>
@@ -388,7 +391,7 @@ export default function AdDetail() {
                           </Button>
                         </Link>
                       ) : (
-                        <Link to="/auth">
+                        <Link to="/login">
                           <Button className="landa-btn-primary gap-2 w-full">
                             <MessageSquare className="w-4 h-4" />
                             Log in to Message

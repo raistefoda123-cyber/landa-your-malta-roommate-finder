@@ -168,7 +168,7 @@ export default function MyAds() {
 
   // Redirect if not logged in
   if (!authLoading && !user) {
-    navigate('/auth', { state: { from: '/my-ads' } });
+    navigate('/login', { state: { from: '/my-ads' } });
     return null;
   }
 

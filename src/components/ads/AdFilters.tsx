@@ -22,7 +22,13 @@ import {
 } from '@/components/ui/sheet';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 
-export function AdFilters() {
+interface AdFiltersProps {
+  lockedType?: 'looking_for_flatmate' | 'offering_room' | null;
+  selectedLocationId?: string | null;
+  onLocationChange?: (locationId: string | null) => void;
+}
+
+export function AdFilters({ lockedType, selectedLocationId, onLocationChange }: AdFiltersProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [locations, setLocations] = useState<MaltaLocation[]>([]);
   const [search, setSearch] = useState(searchParams.get('search') || '');
@@ -46,6 +52,12 @@ export function AdFilters() {
   }, [searchParams]);
 
   const updateFilter = (key: string, value: string | null) => {
+    if (key === 'location' && onLocationChange) {
+      const resolvedValue = value && value !== 'all' ? value : null;
+      onLocationChange(resolvedValue);
+      return;
+    }
+    if (key === 'type' && lockedType) return;
     const params = new URLSearchParams(searchParams);
     if (value && value !== 'all') {
       params.set(key, value);
@@ -67,8 +79,8 @@ export function AdFilters() {
 
   const hasActiveFilters = searchParams.toString().length > 0;
 
-  const currentType = searchParams.get('type') || 'all';
-  const currentLocation = searchParams.get('location') || 'all';
+  const currentType = lockedType || searchParams.get('type') || 'all';
+  const currentLocation = selectedLocationId || searchParams.get('location') || 'all';
   const currentMinBudget = searchParams.get('minBudget') || '';
   const currentMaxBudget = searchParams.get('maxBudget') || '';
 
@@ -77,7 +89,11 @@ export function AdFilters() {
       {/* Ad Type */}
       <div className="space-y-2">
         <Label>Ad Type</Label>
-        <Select value={currentType} onValueChange={(v) => updateFilter('type', v)}>
+        <Select
+          value={currentType}
+          onValueChange={(v) => updateFilter('type', v)}
+          disabled={Boolean(lockedType)}
+        >
           <SelectTrigger>
             <SelectValue placeholder="All types" />
           </SelectTrigger>
@@ -92,7 +108,10 @@ export function AdFilters() {
       {/* Location */}
       <div className="space-y-2">
         <Label>Location</Label>
-        <Select value={currentLocation} onValueChange={(v) => updateFilter('location', v)}>
+        <Select
+          value={currentLocation}
+          onValueChange={(v) => updateFilter('location', v)}
+        >
           <SelectTrigger>
             <SelectValue placeholder="All locations" />
           </SelectTrigger>
@@ -178,7 +197,11 @@ export function AdFilters() {
       <div className="hidden md:block">
         <div className="landa-card p-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Select value={currentType} onValueChange={(v) => updateFilter('type', v)}>
+            <Select
+              value={currentType}
+              onValueChange={(v) => updateFilter('type', v)}
+              disabled={Boolean(lockedType)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Ad Type" />
               </SelectTrigger>
@@ -189,7 +212,10 @@ export function AdFilters() {
               </SelectContent>
             </Select>
 
-            <Select value={currentLocation} onValueChange={(v) => updateFilter('location', v)}>
+            <Select
+              value={currentLocation}
+              onValueChange={(v) => updateFilter('location', v)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Location" />
               </SelectTrigger>

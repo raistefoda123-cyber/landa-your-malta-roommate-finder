@@ -55,7 +55,7 @@ export default function Profile() {
 
   const handleStartConversation = () => {
     if (!user) {
-      navigate('/auth');
+      navigate('/login');
       return;
     }
     navigate(`/messages?userId=${userId}`);

@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import Index from "./pages/Index";
@@ -24,6 +24,17 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+const AuthRedirect = () => {
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const mode = searchParams.get('mode');
+  const to = mode === 'signup' ? '/signup' : '/login';
+  if (location.pathname === '/auth' && location.search === '' && to === '/login') {
+    return <Navigate to="/login" replace />;
+  }
+  return <Navigate to={to} replace />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -34,8 +45,17 @@ const App = () => (
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
+            <Route path="/auth" element={<AuthRedirect />} />
             <Route path="/ads" element={<Ads />} />
+            <Route path="/rooms" element={<Ads />} />
+            <Route path="/rooms/:locationSlug" element={<Ads />} />
+            <Route path="/flatmates" element={<Ads />} />
+            <Route path="/flatmates/:locationSlug" element={<Ads />} />
+            <Route path="/find-a-room" element={<Navigate to="/rooms" replace />} />
+            <Route path="/find-flatmates" element={<Navigate to="/flatmates" replace />} />
+            <Route path="/post-ad" element={<Navigate to="/ads/create" replace />} />
+            <Route path="/login" element={<Auth />} />
+            <Route path="/signup" element={<Auth />} />
             <Route path="/ads/create" element={<CreateAd />} />
             <Route path="/ads/:id" element={<AdDetail />} />
             <Route path="/ads/:id/edit" element={<EditAd />} />

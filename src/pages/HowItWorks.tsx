@@ -99,7 +99,7 @@ export default function HowItWorks() {
               ) : (
                 <>
                   <Button asChild className="landa-btn-primary">
-                    <Link to="/auth?mode=signup">
+                    <Link to="/signup">
                       Create Account
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Link>

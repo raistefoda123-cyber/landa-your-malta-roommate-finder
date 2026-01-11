@@ -4,13 +4,36 @@ import { fileURLToPath } from 'node:url';
 
 const defaultBaseUrl = 'https://landamalta.com';
 const baseUrl = (process.env.VITE_SITE_URL || '').trim() || defaultBaseUrl;
-const urls = [
+const staticRoutes = [
   '/',
   '/find-a-room',
   '/find-flatmates',
   '/post-ad',
   '/login',
   '/signup',
+  '/rooms',
+  '/flatmates',
+  '/contact',
+  '/terms',
+  '/privacy',
+  '/safety',
+  '/how-it-works',
+];
+
+const locationSlugs = [
+  'sliema',
+  'st-julians',
+  'gzira',
+  'valletta',
+  'msida',
+  'birkirkara',
+  'mosta',
+  'swieqi',
+];
+
+const urls = [
+  ...staticRoutes,
+  ...locationSlugs.flatMap((slug) => [`/rooms/${slug}`, `/flatmates/${slug}`]),
 ];
 
 const now = new Date().toISOString();

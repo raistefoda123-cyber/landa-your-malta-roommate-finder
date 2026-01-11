@@ -94,7 +94,7 @@ export default function EditAd() {
 
   // Redirect if not logged in
   if (!authLoading && !user) {
-    navigate('/auth');
+    navigate('/login');
     return null;
   }
 
